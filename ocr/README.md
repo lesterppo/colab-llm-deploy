@@ -12,6 +12,8 @@ is excellent (see `docs/unlimited-ocr-deep-test.md`), but one-shot
 multi-page tops out at **3 pages** on a T4, and 16:9 slides OOM in gundam
 mode. Read the deep-test doc before promising anything else.
 
+Reusable skill: `ocr/SKILL.md` — the same runbook in skill form, with verified numbers and mode rules.
+
 ## Run it
 
 ```bash
