@@ -1,0 +1,252 @@
+{
+  "results": [
+    {
+      "axis": "A",
+      "name": "smoke_2plus2",
+      "pass": true,
+      "detail": "finish=stop reasoning_chars=258 | '4'"
+    },
+    {
+      "axis": "A",
+      "name": "throughput_stream",
+      "pass": true,
+      "detail": "TTFT=0.12s tokens=190 total=3.8s decode=51.3 tok/s"
+    },
+    {
+      "axis": "A",
+      "name": "prefill_long",
+      "pass": true,
+      "detail": "prompt_tokens=9018 wall=13.7s prefill~659 tok/s reply='DONE' finish=stop"
+    },
+    {
+      "axis": "B",
+      "name": "single_tool",
+      "pass": true,
+      "detail": "via=openai [('get_weather', {'city': 'Hong Kong', 'unit': 'celsius'})] | raw=''"
+    },
+    {
+      "axis": "B",
+      "name": "parallel_3",
+      "pass": true,
+      "detail": "via=openai [('get_weather', {'city': 'Hong Kong', 'unit': 'celsius'}), ('get_time', {'timezone': 'Asia/Tokyo'}), ('get_stock_price', {'ticker': 'AAPL'})]"
+    },
+    {
+      "axis": "B",
+      "name": "multiturn_loop",
+      "pass": true,
+      "detail": "turn1 via=openai [('get_weather', {'city': 'Hong Kong'})] turn2 via=openai [('get_time', {'timezone': 'Asia/Tokyo'})] | "
+    },
+    {
+      "axis": "B",
+      "name": "nested_enum",
+      "pass": true,
+      "detail": "via=openai [('book_flight', {'passenger': {'name': 'Alice Wong', 'passport': 'K1234567'}, 'origin': 'Hong Kong', 'destination': 'Tokyo', 'cabin': 'economy'})]"
+    },
+    {
+      "axis": "B",
+      "name": "no_tool_needed",
+      "pass": true,
+      "detail": "via=none What do you call a cat that's good at math? A cat-ologist!"
+    },
+    {
+      "axis": "B",
+      "name": "forced_tool_choice",
+      "pass": false,
+      "detail": "via=none [] | Why don't scientists trust atoms?\n\nBecause they make up everything! \ud83d\ude04"
+    },
+    {
+      "axis": "C",
+      "name": "arith1",
+      "pass": true,
+      "detail": "expect=160 got_last_num=160 | 160"
+    },
+    {
+      "axis": "C",
+      "name": "arith2",
+      "pass": true,
+      "detail": "expect=323 got_last_num=323 | 323"
+    },
+    {
+      "axis": "C",
+      "name": "arith3",
+      "pass": false,
+      "detail": "expect=40 got_last_num=None | "
+    },
+    {
+      "axis": "C",
+      "name": "arith4",
+      "pass": true,
+      "detail": "expect=72 got_last_num=72 | 72"
+    },
+    {
+      "axis": "C",
+      "name": "logic_knights",
+      "pass": true,
+      "detail": "expect=B | B"
+    },
+    {
+      "axis": "C",
+      "name": "logic_portrait",
+      "pass": false,
+      "detail": "expect=son | "
+    },
+    {
+      "axis": "C",
+      "name": "logic_monty",
+      "pass": true,
+      "detail": "expect=switch | switch"
+    },
+    {
+      "axis": "C",
+      "name": "looksay",
+      "pass": true,
+      "detail": "expect=312211 got_last_num=312211 | 312211"
+    },
+    {
+      "axis": "C",
+      "name": "combinatorics",
+      "pass": false,
+      "detail": "expect=54 got_last_num=None | "
+    },
+    {
+      "axis": "C",
+      "name": "wordprob",
+      "pass": true,
+      "detail": "expect=24 got_last_num=24 | 24"
+    },
+    {
+      "axis": "C",
+      "name": "seq",
+      "pass": true,
+      "detail": "expect=42 got_last_num=42 | 42"
+    },
+    {
+      "axis": "C",
+      "name": "age",
+      "pass": true,
+      "detail": "expect=12 got_last_num=12 | 12"
+    },
+    {
+      "axis": "D",
+      "name": "strict_json",
+      "pass": true,
+      "detail": "{\"name\": \"Ada\", \"age\": 36, \"city\": \"London\"}"
+    },
+    {
+      "axis": "D",
+      "name": "persona_3turn",
+      "pass": false,
+      "detail": "turns pirate: False,False,False"
+    },
+    {
+      "axis": "D",
+      "name": "exact_3_bullets",
+      "pass": false,
+      "detail": "lines=0 bullets=0 | "
+    },
+    {
+      "axis": "E",
+      "name": "needle_10k",
+      "pass": true,
+      "detail": "prompt_tokens=8880 | BLUE-FALCON-7"
+    },
+    {
+      "axis": "E",
+      "name": "needle_13k",
+      "pass": true,
+      "detail": "prompt_tokens=11531 | RED-TIGER-42"
+    },
+    {
+      "axis": "F",
+      "name": "zh_qa",
+      "pass": false,
+      "detail": ""
+    },
+    {
+      "axis": "F",
+      "name": "zh_to_en",
+      "pass": false,
+      "detail": ""
+    },
+    {
+      "axis": "F",
+      "name": "en_to_zh",
+      "pass": false,
+      "detail": ""
+    },
+    {
+      "axis": "G",
+      "name": "temp0_consistency",
+      "pass": true,
+      "detail": "run1='Canberra' run2='Canberra'"
+    },
+    {
+      "axis": "V",
+      "name": "code_fib",
+      "pass": false,
+      "detail": ""
+    },
+    {
+      "axis": "H",
+      "name": "vram_end",
+      "pass": true,
+      "detail": "VRAM after load=3559 MiB, end=3565 MiB"
+    }
+  ],
+  "summary": {
+    "A": [
+      3,
+      3
+    ],
+    "B": [
+      5,
+      6
+    ],
+    "C": [
+      9,
+      12
+    ],
+    "D": [
+      1,
+      3
+    ],
+    "E": [
+      2,
+      2
+    ],
+    "F": [
+      0,
+      3
+    ],
+    "G": [
+      1,
+      1
+    ],
+    "V": [
+      0,
+      1
+    ],
+    "H": [
+      1,
+      1
+    ]
+  },
+  "tool_format_probe": {
+    "raw_content": "",
+    "raw_tool_calls": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "arguments": "{\"city\":\"Hong Kong\",\"unit\":\"celsius\"}"
+        },
+        "id": "VBpcMDrGwMrumcOOQ1pw5cPdqRcqsadh"
+      }
+    ],
+    "parsed": "[('get_weather', {'city': 'Hong Kong', 'unit': 'celsius'})]",
+    "source": "openai",
+    "reasoning_chars": 341
+  },
+  "vram_after_load_mib": 3559,
+  "vram_end_mib": 3565
+}
