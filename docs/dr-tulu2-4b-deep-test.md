@@ -188,8 +188,9 @@ in b12669 no longer works the way the K2-era recipe assumed:
 - Serve script: `llm/dr-tulu2-4b/serve_dr.py`; harness:
   `deep_test.py`, `dr_test.py`, plus `diag_empty.py`,
   `diag2_budget.py`, `diag3_nothink.py`, `diag4_template_kwargs.py`.
-  Recipe entry `models.json.recipe` stays local in the probe dir —
-  not pushed (not a drop-in; the driver has no conversion stage).
+  Recipe entry `models.json.recipe` lives in this dir — pushed as a
+  file, NOT wired into `models.json` (not a drop-in; the driver has no
+  conversion stage).
 - Session torn down with `undeploy` after the probe (teardown
   discipline).
 
