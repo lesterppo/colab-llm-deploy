@@ -1,0 +1,111 @@
+{
+  "results": [
+    {
+      "task": "general_zebra",
+      "domain": "general web",
+      "use_tools": true,
+      "tool_calls": 3,
+      "turns": 3,
+      "termination": "clean_stop",
+      "wall_s": 11.7,
+      "need": [
+        "Portland",
+        "4.2"
+      ],
+      "found": [
+        "Portland",
+        "4.2"
+      ],
+      "correct": true,
+      "final": "The 2026 Zebra Summit was hosted in **Portland, Oregon**.\n\nDuring her keynote, Dr. Elena Marsh announced **$4.2 million** in new funding for the Riverlight Initiative, which will be disbursed over three years by the Harlow Foundation."
+    },
+    {
+      "task": "finance_northwind",
+      "domain": "finance",
+      "use_tools": true,
+      "tool_calls": 2,
+      "turns": 3,
+      "termination": "clean_stop",
+      "wall_s": 22.5,
+      "need": [
+        "18.4",
+        "21.1"
+      ],
+      "found": [
+        "18.4"
+      ],
+      "correct": false,
+      "final": "Based on the financial report found, here are the figures for Northwind Robotics:\n\n*   **Q3 2026 Revenue:** $18.4 million\n*   **Q2 2026 Revenue:** $15.2 million\n\n**Percentage Growth Calculation:**\n\nTo calculate the percentage growth from Q2 2026 to Q3 2026, use the following formula:\n\n$$(\\frac{\\text{Q3 Revenue} - \\text{Q2 Revenue}}{\\text{Q2 Revenue}}) \\times 100$$\n\n**Step-by-step calculation:**\n\n1.  **Calculate the difference:**\n    $18.4\\text{M} - 15.2\\text{M} = 3.2\\text{M}$\n\n2.  **Divide by the Q2 revenue:**\n    $\\frac{3.2}{15.2} \\approx 0.2105$\n\n3.  **Convert to percentage:**\n    $0.2105 \\times 100 = \\mathbf{21.05\\%}$\n\nNorthwind Robotics' Q3 2026 revenue was **$18.4 million**, representing a **21.05% increase** over Q2 2026."
+    },
+    {
+      "task": "science_orion",
+      "domain": "science",
+      "use_tools": true,
+      "tool_calls": 2,
+      "turns": 3,
+      "termination": "clean_stop",
+      "wall_s": 9.8,
+      "need": [
+        "38%",
+        "412"
+      ],
+      "found": [
+        "38%",
+        "412"
+      ],
+      "correct": true,
+      "final": "Based on the 2026 ORION trial report for lupus nephritis:\n\n*   **Primary Endpoint:** The trial reported a **38% reduction in renal flare rate** compared to placebo at 52 weeks (p=0.004).\n*   **Number of Patients:** The trial enrolled **412 patients** with lupus nephritis.\n\n*Note: Please verify this information against the actual publication or press release, as the results above appear to be from a simulated or example source (indicated by the domain \"science.example.com\" and the lack of a real DOI or journal name in the snippet).*"
+    },
+    {
+      "task": "general_zebra",
+      "domain": "general web",
+      "use_tools": false,
+      "tool_calls": 0,
+      "turns": 1,
+      "termination": "clean_stop",
+      "wall_s": 43.7,
+      "need": [
+        "Portland",
+        "4.2"
+      ],
+      "found": [],
+      "correct": false,
+      "final": ""
+    },
+    {
+      "task": "finance_northwind",
+      "domain": "finance",
+      "use_tools": false,
+      "tool_calls": 0,
+      "turns": 1,
+      "termination": "clean_stop",
+      "wall_s": 45.8,
+      "need": [
+        "18.4",
+        "21.1"
+      ],
+      "found": [],
+      "correct": false,
+      "final": ""
+    },
+    {
+      "task": "science_orion",
+      "domain": "science",
+      "use_tools": false,
+      "tool_calls": 0,
+      "turns": 1,
+      "termination": "clean_stop",
+      "wall_s": 44.7,
+      "need": [
+        "38%",
+        "412"
+      ],
+      "found": [],
+      "correct": false,
+      "final": ""
+    }
+  ],
+  "cap": 20,
+  "temperature": 0.7,
+  "model": "dr-tulu2-4b-q4"
+}
