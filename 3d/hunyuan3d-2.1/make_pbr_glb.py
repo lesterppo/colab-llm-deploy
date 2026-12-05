@@ -7,7 +7,13 @@ import argparse, io, os, sys
 try:
     from pygltflib import GLTF2, Image as GLTFImage, Texture, TextureInfo, BufferView
 except ImportError:
-    sys.path.insert(0, os.path.expanduser("~/workspace/hunyuan3d-21-test/work/pylibs"))
+    # Local pylibs from the proven runs (path differs per run; the
+    # 2.1-test copy no longer exists, the 2mv-test copy does).
+    for _p in ("~/workspace/hunyuan3d-2mv-test/work/pylibs",
+               "~/workspace/hunyuan3d-21-test/work/pylibs"):
+        _p = os.path.expanduser(_p)
+        if os.path.isdir(_p):
+            sys.path.insert(0, _p)
     from pygltflib import GLTF2, Image as GLTFImage, Texture, TextureInfo, BufferView
 import numpy as np
 from PIL import Image
