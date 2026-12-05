@@ -1,7 +1,7 @@
 # 3D
 
 Training a 3D scene on Colab, rather than serving a model or generating
-a media file. Two scenes, one image-to-3D generator, plus the reusable
+a media file. Two scenes, two image-to-3D generators, plus the reusable
 phone viewer:
 
 - [hunyuan3d-2.1/](hunyuan3d-2.1/) — Tencent Hunyuan3D-2.1 single-image
@@ -12,6 +12,16 @@ phone viewer:
   6 views @512, peak 13,271 MiB, 104.2 s. Single-image only — multi-view
   was 2mv in 2.0. Read its README before re-running: CPU-RAM OOM on
   model load is the Colab killer, fixes are in the drivers.)
+
+- [hunyuan3d-2mv/](hunyuan3d-2mv/) — Tencent Hunyuan3D-2mv
+  front+back multi-view shape + Hunyuan3D-2.1 PBR paint hybrid on a
+  free T4, one command:
+  `python3 3d/hunyuan3d-2mv/deploy_hunyuan3d_mv.py --front f.png --back b.png`
+  (GREEN 2026-12-05: shape 202,551 verts/405,180 faces, peak VRAM
+  5,802 MiB, gen 237.2 s @50 steps/octree 380; paint peak
+  13,268 MiB, 108.2 s. Back geometry correct where 2.1 single-image
+  hallucinated mirrored hat windows; 2.1 front detail still better.
+  Rembg must be one process per image or the second OOM-kills.)
 
 - [brush-lighthouse/](brush-lighthouse/) — train a lighthouse-island
   Gaussian splatting scene with Brush 0.3.0 on a free T4, one command:
