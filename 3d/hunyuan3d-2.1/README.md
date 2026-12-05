@@ -114,7 +114,10 @@ these settings; upstream Gradio defaults (octree 256) decode faster.
   status JSON, VRAM/timing capture).
 - `paint_gen.py` — VM paint driver (separate process, full card).
 - `verify_render.py` — local GLB stats + CPU preview renders
-  (face-centroid splat; needs trimesh).
+  (proper z-buffer triangle rasterizer, barycentric UV sampling;
+  needs trimesh. Upgraded 2026-12-05 — the original face-centroid
+  splat previews speckled and showed far-side features through
+  gaps in back views.)
 - `make_pbr_glb.py` — local metallicRoughness embed (needs pygltflib).
 
 License note: Hunyuan3D-2.1 weights/code are under Tencent's
