@@ -22,6 +22,9 @@ python3 deploy_media.py undeploy --session NAME
 
 # 3D -> trained splat file (Brush Gaussian splatting, not a served model)
 python3 3d/brush-lighthouse/deploy_brush.py [--session brush-lighthouse] [--steps 30000] [--out DIR]
+
+# 3D -> generated textured mesh (Hunyuan3D-2.1, single image)
+python3 3d/hunyuan3d-2.1/deploy_hunyuan3d.py --image character.png [--out DIR] [--shape-only]
 ```
 
 `deploy.py --model auto` detects GPU VRAM via nvidia-smi and picks the
@@ -37,10 +40,11 @@ Modality guides: [image/README.md](image/README.md),
 and the standalone viewer builder).
 LLM details below.
 
-## Proven on T4 — 3D (live-tested 2026-11-04)
+## Proven on T4 — 3D (live-tested 2026-11-04; Hunyuan3D-2.1 added 2026-12-05)
 
 | Recipe | What it does | Result |
 |---|---|---|
+| hunyuan3d-2.1 | Tencent Hunyuan3D-2.1 single-image → shape mesh → PBR paint, sequential processes on free T4 | GREEN 2026-12-05 (kyu008008): shape 216,543 verts/433,170 faces, peak VRAM 7,916 MiB, gen 267.8 s @50 steps/octree 384/seed 1234; paint 40k remesh, 6 views @512, texture 2048, peak 13,271 MiB, 104.2 s; GLBs parsed + previews eyeballed front/3-4/back. Single-image only (multi-view = 2mv, 2.0 family). One quality delta: Lanczos 4× instead of RealESRGAN (basicsr unbuildable on py3.13). Wrapper assembled from proven stage scripts, not re-run as wrapper. See [3d/hunyuan3d-2.1/README.md](3d/hunyuan3d-2.1/README.md) — CPU-RAM OOM on model load (fp32 CPU instantiate, 11.6 GB anon vs 12 GB cgroup) is the main pitfall; mmap + CUDA-instantiate/device_map fixes are in the drivers, do not remove them. |---|
 | brush-lighthouse | Brush 0.3.0 trains a synthetic lighthouse-island splat (48 train + 8 val views, generated on the VM) | GREEN at 30,000 steps: 320.6 s train, 123,025 points, mean val PSNR 18.59 dB. One-kick wrapper's VM scripts re-tested the same evening at 4,000 steps: setup ready in 51 s, train ready, mean PSNR 16.42 dB, PLY verified. See [3d/brush-lighthouse/README.md](3d/brush-lighthouse/README.md) for the two Brush pitfalls that must not be re-learned (small-PNG "early eof", missing Vulkan ICD) and for the wrapper's live-test status. |
 | zanjic-church | Same pipeline on the Žanjic island monastery | NOT GREEN: 30,000 steps rc=0 in ~8 min, 266,426 points, but mean val PSNR 12.98 dB, foggy eval renders — a low subject over a huge flat sea disc. Shipped viewer uses the procedural reconstruction (up to 327,377 points). See [3d/zanjic-church/README.md](3d/zanjic-church/README.md). |
 | viewer (standalone) | Phone-proof splat viewer HTML for any scene | GREEN on the user's phone 2026-11-04 after four CDN versions failed: three.js + Spark embedded as base64 blob modules (with the three.core.js → three-core rewrite), classic-script error handling naming the failing step, splat URL load with embedded fallback. Build with `python3 3d/viewer/build_standalone.py --ply scene.ply --out scene.html`. Single-file ceiling ~100 MB (115 MB rejected, HTTP 413); rapid uploads hit HTTP 429. See [3d/viewer/README.md](3d/viewer/README.md). |
