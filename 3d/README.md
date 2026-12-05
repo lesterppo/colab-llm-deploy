@@ -1,15 +1,17 @@
 # 3D
 
 Training a 3D scene on Colab, rather than serving a model or generating
-a media file. Two scenes, plus the reusable phone viewer:
+a media file. Two scenes, one image-to-3D generator, plus the reusable
+phone viewer:
 
-- [brush-colab-guide.md](brush-colab-guide.md) — the GENERAL guide:
-  how any agent uses Brush 0.3.0 on a free Colab T4 for any scene —
-  dataset rules (including the 16,387-byte PNG bug), Vulkan setup,
-  the full flag table, honest evaluation (PSNR traps included), the
-  tuning ladder, PLY parsing gotchas, phone-viewer shipping, and
-  session/account hygiene. Read this FIRST; the scene READMEs below
-  are worked examples, not the manual.
+- [hunyuan3d-2.1/](hunyuan3d-2.1/) — Tencent Hunyuan3D-2.1 single-image
+  to textured mesh on a free T4, one command:
+  `python3 3d/hunyuan3d-2.1/deploy_hunyuan3d.py --image character.png`
+  (GREEN 2026-12-05: shape 216,543 verts/433,170 faces, peak VRAM
+  7,916 MiB, gen 267.8 s @50 steps/octree 384; PBR paint 40k remesh,
+  6 views @512, peak 13,271 MiB, 104.2 s. Single-image only — multi-view
+  was 2mv in 2.0. Read its README before re-running: CPU-RAM OOM on
+  model load is the Colab killer, fixes are in the drivers.)
 
 - [brush-lighthouse/](brush-lighthouse/) — train a lighthouse-island
   Gaussian splatting scene with Brush 0.3.0 on a free T4, one command:
@@ -19,12 +21,10 @@ a media file. Two scenes, plus the reusable phone viewer:
   which is the version that actually works on a phone.
 - [zanjic-church/](zanjic-church/) — the same pipeline applied to the
   Žanjic island monastery (Mala Gospa, Boka Bay, Montenegro): scene
-  scripts, the full Brush training campaign (GREEN at scale-loss
-  1e-3: 26,447 points, mean val PSNR 16.96 dB; densified variant
-  18,844 points, 18.65 dB — read that README's elimination record
-  before re-running anything), trained PLYs, phone demos, and a
-  handoff section for another agent. The procedural reconstruction
-  (up to 327,377 points) still wins on outright sharpness.
+  script + Brush training that UNDERPERFORMED (30,000 steps, mean val
+  PSNR 12.98 dB, foggy — read that README before re-running) and the
+  procedural reconstruction that shipped instead, in three resolutions
+  up to 327,377 points.
 - [viewer/](viewer/) — build a standalone splat-viewer HTML that works
   on a phone with no CDN access: three.js + Spark embedded as base64
   blob modules (including the three.core.js rewrite), a classic-script
