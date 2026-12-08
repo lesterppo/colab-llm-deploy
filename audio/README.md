@@ -29,6 +29,11 @@ python3 deploy_media.py generate --kind audio --model minimax-music3 \
     --duration 30 \
     --out ./outputs
 
+# LFM3-Audio TTS (--style overrides the system prompt, e.g. Chinese voice):
+python3 deploy_media.py generate --kind audio --model lfm3-audio \
+    --text1 "Hello from Hong Kong." \
+    --out ./outputs
+
 # Speech-to-text:
 python3 deploy_media.py generate --kind audio --model whisper \
     --audio-file ./speech.wav --out ./outputs
@@ -47,6 +52,21 @@ poll → detached gen → poll → download → stop session.
 - Pitfalls: pip can pull torchvision newer than Colab's torch 2.6.0
   (`torchvision::nms` missing) → pin `torchvision==0.21.0`; uninstall
   torchao (peft ImportError). No HF token needed (ungated).
+
+### lfm3-audio — LFM3-Audio-2B (LFM Open License v1.0, <US$10M revenue)
+- Speech-to-speech audio LM via transformers `trust_remote_code`, **FP16**,
+  no ComfyUI. deploy_media wires TTS: `text1` (+ optional `text2` second
+  utterance), `style` = system prompt override (default American-English
+  female voice). ASR / speech-to-speech / interleaved modes exist in
+  `lfm3-audio/gen.py` via manual gen_config `mode` + `audio_path` —
+  not exposed as deploy_media flags.
+- Proven (2026-12-08, T4): load 57.5s incl. download, **peak VRAM
+  3,990 MiB**, TTS RTF ~0.92, ASR RTF 0.185, S2S QA 10/10, tool call
+  exact (native XML). 24kHz mono WAV out. See
+  `docs/lfm3-audio-2b-deep-test.md`.
+- Pitfalls: speech-gen RTF ~0.9-1.1 = borderline realtime, no streaming
+  headroom; currency/room-number normalization weak; Chinese TTS imperfect
+  (voice chat English-primary); `<think>` leaks in text QA unless prefilled.
 
 ### yue2 — YuE2-3B lyrics-to-song (CC BY-NC 4.0, test use only)
 - ComfyUI + `pytraveler/YuE2-ComfyUI` + tiktoken. Weights `m-a-p/YuE2-3B` +
