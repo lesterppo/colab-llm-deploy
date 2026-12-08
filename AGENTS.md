@@ -14,6 +14,8 @@ python3 deploy.py undeploy --session NAME        # kills procs + stops session
 
 # Image / video / audio -> local file
 python3 deploy_media.py generate --kind image --model flux2-klein --prompt "..." [--out DIR]
+python3 deploy_media.py generate --kind image --model flux3-klein --prompt "<full scene caption>" [--out DIR]
+python3 deploy_media.py generate --kind audio --model lfm3-audio --text1 "..." [--text2 "..."] [--style "<system prompt>"] [--out DIR]
 python3 deploy_media.py generate --kind video --model ltx23 --prompt "..." [--out DIR]
 python3 deploy_media.py generate --kind audio --model chatterbox --text1 "..." --text2 "..." [--out DIR]
 python3 deploy_media.py generate --kind audio --model yue2 --lyrics "..." --style "..." [--out DIR]
@@ -32,8 +34,8 @@ python3 3d/hunyuan3d-2mv/deploy_hunyuan3d_mv.py --front front.png --back back.pn
 
 `deploy.py --model auto` detects GPU VRAM via nvidia-smi and picks the
 largest fitting recipe. `deploy_media.py --model` picks the pipeline:
-`flux2-klein | hidream-i1 | ltx23 | ltx23-chain | minimax-h3 | wan22-5b |
-chatterbox | yue2 | minimax-music3`; prompts, sizes, lyrics, and TTS text go
+`flux2-klein | flux3-klein | hidream-i1 | ltx23 | ltx23-chain | minimax-h3 |
+wan22-5b | chatterbox | lfm3-audio | yue2 | minimax-music3 | whisper`; prompts, sizes, lyrics, and TTS text go
 through `/content/gen_config.json` so gen scripts never guess.
 
 Modality guides: [image/README.md](image/README.md),
@@ -91,7 +93,16 @@ LLM details below.
 | qwen3-vl-8b-q4 | qwen3-vl:8b-instruct | GREEN 2026-10-09 — first vision-language recipe; vision describe-test 12s, no reasoning leak, 11.5/15.4GB VRAM (kyu008008) |
 | saluki-27b-iq2 | ConwayResearch/Underdog-Saluki-27B-1.0 (IQ2-mix) | GREEN 2026-10-11 — **new `llamacpp` backend** (llama.cpp b11552 + cudart bundle; VRAM 8.6–8.9/15.4GB); tool calling verified (well-formed `tool_calls`, the post's headline claim), reasoning 8.2 tok/s (cyc236hk). Deep test same day: ctx 32768 fits (10.4/15.4GB), tool suite 5/6, reasoning 11/12, needle 3/3 @21.6k tok — see [docs/saluki-27b-deep-test.md](docs/saluki-27b-deep-test.md) |
 | inkling-2-mini-iq3 | thinkingmachines/Inkling-2-Mini (UD-IQ3_XXS, 11.66GB) | GREEN 2026-11-24 — **llama.cpp bumped b11552 → b12669** (inkling2_loop needs ≥b12600; b11552 fails `unknown model architecture: 'inkling2_loop'`). Deep test @ctx16384: tool 5/6, reasoning **12/12**, needle 2/2 @10.3k/13.1k, ZH 3/3, decode 23.6 tok/s, VRAM 14.0/15.4GB; vision describe-test correct via mmproj F16 (manual `--mmproj`, driver has no mmproj support). See [docs/inkling-2-mini-deep-test.md](docs/inkling-2-mini-deep-test.md). **Q3_K_XL (13.63GB) FAILED on T4**: CUDA OOM crash mid-test (~475 MiB headroom). **ctx 32768 OOMs at load** — 16384 is the T4 max for this file. Agentic test same day (kyu009009): **13/14 corrected** — multi-step tool loops 3/3, error recovery 2/2, code agent 2/3 (bug-fix task failed twice, systematic — see doc), planning 2/2, memory 1/1, tool discipline 2/2, belief update 1/1; harness `inkling-2-mini-agentic-test.py`. See [docs/inkling-2-mini-agentic-test.md](docs/inkling-2-mini-agentic-test.md). Extensive agentic test same day (cyc236es): **39/41 corrected** (36/41 as-run) — tool loops 7/7, error recovery 4/5, code 9/10 (state-the-fix variant fixes the probe bug; remaining fails are loop-termination, not fixing), planning 6/6, memory 3/3, discipline 4/4, belief 3/3, long-context 3/3; harness `inkling-2-mini-agentic-test-ext.py`. See [docs/inkling-2-mini-agentic-test-ext.md](docs/inkling-2-mini-agentic-test-ext.md). |
+| occ-4b-q8 | occ-ai/OCC-4B-GGUF OCC-4B-Q8_0.gguf + mmproj F16 | GREEN 2026-12-08 — Qwen3.5-4B tool-use fine-tune (Apache 2.0), official GGUF 4.61GB + mmproj 0.67GB, llama.cpp b12669 `--reasoning off -c 16384`, manual serve with `--mmproj` (driver has no mmproj support). Peak VRAM 6,095/15,360 MiB, decode ~39.7 tok/s, TTFT 0.141s; tools 4/6 (forced `tool_choice` IGNORED), reasoning 4/8 as-run @256 tok (6/8 likely — budget ≥512), needle 2/2 @9.5k/13.2k, ZH 3/3, vision 4/4. Hit the libcuda CPU-fallback trap live — see pitfall 16. See [docs/occ-4b-deep-test.md](docs/occ-4b-deep-test.md) |
 | nemotron-3.5-bolt-e4b-q4 | nemotron-3.5-bolt:e4b-q4_K_M | VM-side GREEN 2026-10-25, tunnel RED — NVIDIA Bolt E4B (Gemma 4 E4B base, 8B/4B eff, 7.9GB Ollama build, ctx8192 variant, VRAM 7,861/15,360 MiB, "What is 2+2?" → "The answer is four."). **Requires Ollama ≥0.40.10** (driver bumped 0.35.1→0.40.11; 0.35.1 fails the pull with HTTP 412). Two fresh trycloudflare subdomains both returned Cloudflare 403 "Your request was blocked" from this VM's egress while the tunnel process was healthy — so this recipe is NOT marked `proven_t4` until a tunnel smoke test passes; if you see the same 403, test the URL from a non-datacenter network before blaming the model. |
+
+## Proven on T4 — media + vision batch (live-tested 2026-12-08)
+
+| Recipe | What it does | Result |
+|---|---|---|
+| flux3-klein | FLUX 3 Image Klein distilled t2i/edit, ComfyUI 0.41.1 + GGUF UD-Q4_K_XL + INT8 Qwen3-VL-4B encoder (ungated KoalaNation mirror) | GREEN: 1024×1024, 16 steps, cfg 1.0, 235–245 s/image, peak VRAM 11,809 MiB; typography 10/10, counting 10/10, Chinese neon 茶餐廳/凍檸茶 exact. Edit via ReferenceMultiLatent 550–565 s, peak 8,801 MiB — forceful target-scene prompt 9/10 vs polite edit instruction 2/10; edit NOT wired into deploy_media.py (manual gen_config `edit_image`). No prompt upsampler — full scene captions required. See [docs/flux3-klein-deep-test.md](docs/flux3-klein-deep-test.md) |
+| lfm3-audio | LFM3-Audio-2B FP16 transformers trust_remote_code: TTS/ASR/speech-to-speech/interleaved/tool-call | GREEN: load 57.5 s incl. download, peak VRAM 3,990 MiB, TTS RTF ~0.92, ASR RTF 0.185, S2S QA 10/10, tool call exact (native XML). deploy_media wires TTS only (--text1/--text2/--style); ASR/S2S/interleaved via manual gen_config `mode`. RTF ~0.9–1.1 = no streaming headroom; currency normalization weak; Chinese TTS imperfect. See [docs/lfm3-audio-2b-deep-test.md](docs/lfm3-audio-2b-deep-test.md) |
+| molmo3-4b | Ai2 Molmo3-4B spatial VLM batch worker (pointing/counting/segmentation/depth/chart QA), `vision/molmo3-4b/molmo_driver.py`, not served | GREEN **BF16 only**: 12/13 (pointing dist 2.8–45.9/1000, counting 7/7, masks exact, chart exact; metric depth −1.0 unmeasurable on synthetic scene), peak VRAM 10,379 MiB. **FP16 breaks grounding heads** (`c10::Half` overflow) though text QA works — never load FP16 on T4. Decode ~10 tok/s (no BF16 tensor cores). See [vision/molmo3-4b/README.md](vision/molmo3-4b/README.md), [docs/molmo3-4b-deep-test.md](docs/molmo3-4b-deep-test.md) |
 
 ## OCR workers (batch, not served)
 
@@ -142,7 +153,8 @@ llama.cpp CUDA tarball **plus the separate cudart tarball** and exposes
 `bin/llama-server` at a stable path; stage 3 downloads the single GGUF
 (`recipe["gguf_file"]` from the HF repo) via huggingface_hub; stage 4
 serves `llama-server -m <gguf> --jinja -ngl 99 -fa on -c <ctx> --port <port>`
-with `LD_LIBRARY_PATH` pointed at the cudart bundle. Smoke test is the
+with `LD_LIBRARY_PATH` pointed at the cudart bundle **plus
+`/usr/lib64-nvidia`** (libcuda.so.1 — pitfall 16). Smoke test is the
 OpenAI `/v1/chat/completions` probe (same as vllm). Critical pitfall: the
 CUDA tarball ships **no** libcudart — without the cudart bundle
 libggml-cuda.so fails to load and llama-server silently runs on CPU
@@ -206,7 +218,17 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     variant in the smoke test. >8k claims are capped to 8192 on <30GB GPUs
     (KV-cache OOM guard); `clef-flash` 262144 / `qwen3-vl` 32768 need ≥24GB
     to serve their full claims.
-15. **Ollama is not on PATH in `colab.py console` shells.** The binary lives
+16. **llama.cpp silent CPU fallback via missing libcuda (2026-12-08).**
+    Even with the cudart bundle on `LD_LIBRARY_PATH`, `libggml-cuda.so`
+    also needs `libcuda.so.1`, which lives in `/usr/lib64-nvidia` on Colab
+    images and is not on the default loader path. Without it llama-server
+    starts healthy but runs on CPU: 0 MiB VRAM, ~1.6 tok/s (OCC-4B test,
+    cuda-13.0 image). Fix: `LD_LIBRARY_PATH=/content/cudart:/usr/lib64-nvidia:...`
+    (patched into `deploy_llm.py` 2026-12-08). Manual serves must add it
+    too, and any serve script should hard-fail if VRAM < 1 GB after health.
+    Related: port 8080 is occupied on the Colab VM — manual llama-server
+    serves used 18080; `pkill -f llama-server` may not kill it, kill by PID.
+17. **Ollama is not on PATH in `colab.py console` shells.** The binary lives
     at `/content/ollama-dist/bin/ollama` (`which ollama` returns nothing) —
     use the full path or `export PATH=/content/ollama-dist/bin:$PATH` in
     hand-rolled console commands (driver itself always uses the full path).
