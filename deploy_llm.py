@@ -442,8 +442,12 @@ try:
         cmd = [LLAMACPP_BIN, "-m", gguf_path, "--jinja", "-ngl", "99",
                "-fa", "on", "-c", str(ctx),
                "--host", "127.0.0.1", "--port", str(port)]
+        # /usr/lib64-nvidia carries libcuda.so.1 on Colab images; without it
+        # libggml-cuda.so fails to load and llama-server silently falls back
+        # to CPU (0 MiB VRAM, ~1.6 tok/s) even with the cudart bundle present
+        # (hit live 2026-12-08, OCC-4B test, cuda-13.0 image).
         env = dict(os.environ,
-                   LD_LIBRARY_PATH=(f"{LLAMACPP_CUDART}:"
+                   LD_LIBRARY_PATH=(f"{LLAMACPP_CUDART}:/usr/lib64-nvidia:"
                                     f"{os.environ.get('LD_LIBRARY_PATH', '')}"))
         llama_log = open("/content/llama-server.log", "a")
         srv = subprocess.Popen(cmd, env=env,
