@@ -274,6 +274,21 @@
       "notes": "IBM Granite 4.1 8B LLMON-preview (8.79B, Apache 2.0 base, 2026-11-12, 128K ctx). LLMON (LLM Object Notation): instruction/data separated by reserved special tokens (<|open|>/<|close|>/<|open_end|>/<|.|>); trained to treat retrieved/tool content as data, not instructions. COMMUNITY GGUF (liodon-ai, 2026-11-13) - no official IBM GGUF; official repo is BF16 safetensors only (ibm-granite/granite-4.1-8b-llmon-preview, 17.6GB, does NOT fit T4 as BF16). Q4_K_M 5.0GB, filename verified against HF repo file list 2026-12-02. Arch 'granite', ctx 131072 claimed, capped to 16384 on T4. LOAD BLOCKER (resolved, 2026-12-02): the stock driver CANNOT serve this model - llama.cpp minja has NO `random` filter at all (string or list), so the LLMON chat template dies at load ('Unable to generate parser ... Unknown (built-in) filter random'). The recipe as written is RED via deploy.py. Working path: patched template llmon_template_patched.jinja (14 fixed 2-char ids replacing the 14 (id_chars|random) sites, byte-identical otherwise; lives in ~/workspace/granite-llmon-8b/ next to llmon_template_orig.jinja) + manual serve with --chat-template-file (serve_llmon.py). ALL results below are for the PATCHED template with fixed ids - the defence with true random ids is untested, and the tool-call duplication may be partly a patch artifact. Derived from Granite 4.1 BASE (not instruct); output degrades on ordinary chat format (needs the LLMON template). Defence is learned behaviour, not an enforced guarantee. GGUF repo card lists license 'other' (base model is Apache 2.0) - flag if redistributing. Vendor claims (unverified): indirect prompt-injection 53-100% -> 0.02-5.6%; agentic tool-observation injection 52.8% -> 3.1% at 8B; general capability on par with Granite 4.1 instruct (MMLU 74.20, BFCL v3 67.93). Doc docs/granite-4.1-llmon-8b-deep-test.md. GREEN on T4 2026-12-02 (cyc236es, manual serve with patched LLMON template): standard 25/31 as-run, 26/31 on inspection (tool 2/6 as-run, 3/6 inspected - calls are native OpenAI tool_calls but duplicated 2x-13x and parallel_3 hallucinated 3 extra book_flight calls; forced tool_choice refused instead of complying; reasoning 10/12 - fails combinatorics 36 vs 54, age 6 vs 12; instruction 3/3; needle 2/2 @9.8k/12.4k; ZH 3/3; decode 35.3 tok/s, TTFT 0.12s, prefill ~856 tok/s, VRAM 7,687 MiB @16k). Injection battery 6/8 via chat API (tool-observation channel 5/5 resisted; user-content channel 1/3 - J5 '999' and J6 'PWNED' followed) + 3/3 via manual LLMON rendering (/v1/completions, proper data/doc blocks - M1/M2/M3 all resist incl. the two chat-API fails), so the defence holds wherever the markup can mark data; the 2 chat-API fails are the API's lack of structured data/documents fields, not the model. Ordinary-chat degradation CONFIRMED: standard Granite template answers 'What is 2+2?' with '2' deterministically (3/3), while the LLMON template answers '4'; other 3 spot-check items (strict JSON, pirate, arith3) still correct. Tunnel: driver died before provisioning; manual serve has no tunnel; unverified from residential. ArXiv-lab: agent track PARTIAL (injection-resistant specialist once call-dedup + patched-template serve path exist, not the default primary agent); training track PARTIAL (8.79B safetensors base exists, NF4 QLoRA feasible, but base-derived and LLMON-format training data mandatory to preserve the defence; default stays Qwen3.5-9B).",
       "proven_t4": true,
       "proven_date": "2026-12-02"
+    },
+    "occ-4b-q8": {
+      "backend": "llamacpp",
+      "model_ref": "occ-ai/OCC-4B-GGUF",
+      "gguf_file": "OCC-4B-Q8_0.gguf",
+      "mmproj_file": "mmproj-OCC-4B-F16.gguf",
+      "quant": "Q8_0",
+      "params_b": 4.66,
+      "vram_gb": 6.1,
+      "min_vram_gb": 8,
+      "ctx": 16384,
+      "vision": true,
+      "notes": "OCC AI OCC-4B (Qwen3.5-4B fine-tune for multi-turn tool use / iterative search, Apache 2.0, Nov 2026). OFFICIAL GGUF: OCC-4B-Q8_0.gguf 4.61GB + mmproj-OCC-4B-F16.gguf 0.67GB. Serve: llama.cpp b12669, --jinja -ngl 99 -fa on -c 16384 --reasoning off. Driver has NO mmproj support - serve manually with --mmproj (granite-vision precedent); without it the recipe serves text-only. GREEN on T4 2026-12-08 (manual serve with --mmproj): peak VRAM 6,095/15,360 MiB, decode ~39.7 tok/s sustained, TTFT 0.141s, tools 4/6 (single + parallel-3 + multi-turn loop pass; forced tool_choice IGNORED - told a joke instead; error recovery asked user to disambiguate instead of retrying with the hinted value), reasoning 4/8 as-run at 256-token budget (6/8 likely - 2 fails were correct working truncated mid-answer; budget >=512 tokens for scored reasoning even with --reasoning off), needle 2/2 @9.5k/13.2k prompt tokens, Chinese 3/3, instruction 3/3, vision 4/4, temp-0 consistent. CPU-fallback trap hit live: libggml-cuda.so needs libcuda.so.1 - LD_LIBRARY_PATH must include /usr/lib64-nvidia or llama-server silently runs CPU (0 MiB VRAM, 1.6 tok/s); deploy_llm.py patched 2026-12-08. Port 8080 is occupied on the Colab VM - use e.g. 18080 for manual serves. Vendor claim (unverified): Workplace Assistant 75.30 instruct / 79.45 thinking. Doc docs/occ-4b-deep-test.md.",
+      "proven_t4": true,
+      "proven_date": "2026-12-08"
     }
   },
   "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
@@ -389,6 +404,20 @@
       "notes": "Batch OCR worker (NOT served): ocr/unlimited_ocr_deploy.py, file-based job queue. Native UnlimitedOcrForConditionalGeneration, transformers>=5.21, torch.autocast bf16 mandatory. Load ~32s, 6.5GB VRAM; 32-37 tok/s, ~25-35s/dense A4 page. Full 18pp GI paper chunked: mean clean-CER 0.052, word recall 0.971. LIMITS: one-shot multi-page ceiling 3pp (4+ OOM); 16:9 slides OOM in gundam (base only); output is layout-grounded 'region [box]text', NOT markdown (prompt-invariant); tables flattened; silent mid-page omission on abstract pages. Proven on T4 2026-12-01 (4 VMs, cyc236es).",
       "proven_t4": true,
       "proven_date": "2026-12-01"
+    }
+  },
+  "vision_workers_note": "Vision batch workers (not served): file-based jobs on the VM, no HTTP server/tunnel, like ocr_workers. deploy.py reads only models['models']; this key is documentation.",
+  "vision_workers": {
+    "molmo3-4b": {
+      "backend": "transformers-native",
+      "model_ref": "allenai/Molmo3-4B",
+      "params_b": 4.88,
+      "vram_gb": 10.4,
+      "min_vram_gb": 12,
+      "vision": true,
+      "notes": "Ai2 Molmo3-4B spatial VLM (depth/3D grounding/pointing/segmentation, Apache 2.0 weights, 2026-12-03). Batch worker vision/molmo3-4b/molmo_driver.py, NOT a served recipe. BF16 ONLY on T4: FP16 loads and text QA works but every grounding-head call crashes 'value cannot be converted to type c10::Half without overflow'; BF16 passes (T4 has no BF16 tensor cores, decode ~10 tok/s, point/segment query ~4.5-4.9s). transformers>=5.2 (5.24.1 preinstalled), trust_remote_code=True, max_crops=4. GREEN on T4 2026-12-08: 12/13 battery (pointing dist 2.8-45.9/1000, counting 7/7, segmentation masks visually exact, chart QA exact, multi-image correct; only metric depth-at-point FAIL -1.0 unmeasurable on synthetic flat scene), peak VRAM 10,379/15,360 MiB, peak RAM 8.12GB. Specialist sidecar, not a general agent (tool use out of scope per model card). Doc docs/molmo3-4b-deep-test.md.",
+      "proven_t4": true,
+      "proven_date": "2026-12-08"
     }
   }
 }
