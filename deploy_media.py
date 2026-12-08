@@ -19,6 +19,9 @@ Usage:
 
 Models:
   image/flux2-klein   FLUX.2-klein-4B (Q4_K_M GGUF), 1024px, 4 steps, ~70s
+  image/flux3-klein   FLUX 3 Image Klein distilled (UD-Q4_K_XL GGUF +
+                      INT8 Qwen3-VL-4B encoder), 1024px, 16 steps, ~240s,
+                      GREEN 2026-12-08 (t2i; edit needs manual gen_config)
   image/hidream-i1    HiDream-I1 17B (Q4_K_M GGUF), 1024px, 24 steps
   video/ltx23         LTX-2.3 22B distilled (Q3_K_M GGUF), 576x320 49f, ~7min
   video/ltx23-chain   LTX-2.3 chained clips (first-frame conditioning)
@@ -27,6 +30,9 @@ Models:
   video/wan22-5b      Wan 2.2 TI2V-5B fp16 (10GB diffusion + fp8 UMT5-XXL
                       encoder + 2.2 VAE), 832x480 81f, ~6min, GREEN 2026-11-12
   audio/chatterbox    Chatterbox TTS 0.5B + zero-shot voice cloning
+  audio/lfm3-audio    LFM3-Audio-2B FP16 TTS (text1 [+text2], --style =
+                      system prompt), 24kHz WAV, GREEN 2026-12-08;
+                      ASR/S2S/interleaved via manual gen_config mode
   audio/yue2          YuE2-3B lyrics-to-song
   audio/minimax-music3  MiniMax Music 3, INT8 repack (22GB -> 11.9GB)
   audio/whisper       Whisper large-v3-turbo speech-to-text
@@ -58,6 +64,15 @@ MEDIA_MODELS = {
         "setup_timeout_min": 60, "gen_timeout_min": 30,
         "defaults": {"width": 1024, "height": 1024, "steps": 4,
                      "cfg": 4.0}},
+    "flux3-klein": {
+        "kind": "image", "dir": "image/flux3-klein",
+        "setup_script": "setup.py", "gen_script": "gen.py",
+        "extra": [],
+        "setup_status": "/content/flux3_setup_status.json",
+        "gen_status": "/content/gen_status.json", "output_key": "png",
+        "setup_timeout_min": 60, "gen_timeout_min": 30,
+        "defaults": {"width": 1024, "height": 1024, "steps": 16,
+                     "cfg": 1.0}},
     "hidream-i1": {
         "kind": "image", "dir": "image/hidream-i1",
         "setup_script": "setup.py", "gen_script": "gen.py",
@@ -115,6 +130,15 @@ MEDIA_MODELS = {
         "gen_status": "/content/tts_gen_status.json",
         "output_keys": ["wav1", "wav2"],
         "setup_timeout_min": 45, "gen_timeout_min": 30,
+        "defaults": {}},
+    "lfm3-audio": {
+        "kind": "audio", "dir": "audio/lfm3-audio",
+        "setup_script": "setup.py", "gen_script": "gen.py",
+        "extra": [],
+        "setup_status": "/content/lfm3_setup_status.json",
+        "gen_status": "/content/lfm3_gen_status.json",
+        "output_keys": ["wav1", "wav2"],
+        "setup_timeout_min": 30, "gen_timeout_min": 30,
         "defaults": {}},
     "yue2": {
         "kind": "audio", "dir": "audio/yue2",
@@ -328,7 +352,10 @@ def cmd_status(a):
                  "/content/tts_setup_status.json",
                  "/content/tts_gen_status.json",
                  "/content/stt_setup_status.json",
-                 "/content/stt_gen_status.json"):
+                 "/content/stt_gen_status.json",
+                 "/content/flux3_setup_status.json",
+                 "/content/lfm3_setup_status.json",
+                 "/content/lfm3_gen_status.json"):
         try:
             s = read_status(a.session, path)
             print(f"{path}: stage={s.get('stage')} ready={s.get('ready')}")
@@ -356,9 +383,9 @@ def main():
     g = sub.add_parser("generate")
     g.add_argument("--kind", choices=["image", "video", "audio"], required=True)
     g.add_argument("--model", required=True,
-                   help=("flux2-klein | hidream-i1 | ltx23 | ltx23-chain | "
-                         "minimax-h3 | wan22-5b | chatterbox | yue2 | "
-                         "minimax-music3 | whisper"))
+                   help=("flux2-klein | flux3-klein | hidream-i1 | ltx23 | "
+                         "ltx23-chain | minimax-h3 | wan22-5b | chatterbox | "
+                         "lfm3-audio | yue2 | minimax-music3 | whisper"))
     g.add_argument("--prompt",
                    help="image/video prompt (required for those kinds)")
     g.add_argument("--negative")
