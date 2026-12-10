@@ -91,3 +91,66 @@ Streaming probe (Wilson repeat, stream=true): TTFT 1.66 s, 596.8 s total, 15,100
 - Free Colab session is ephemeral (idle timeout / reclamation);
   redeploy is one command: `python3 deploy.py deploy --model
   radar-32b-q3 --gpu T4 --session radar-32b`.
+
+## Deep battery #2 (2026-12-10/11, kyu110110, free T4)
+
+Harder synthetic battery, same recipe/prompt (user-only, temp 0.6/top_p
+0.95, max_tokens 6144 unless noted). The first session was reclaimed
+mid-battery after 7 cases; redeploy hit trycloudflare 429 (tunnel
+preflight abort, twice), so the remaining probes ran on a manual serve
+of the identical recipe (same GGUF/flags; tunnel retry loop eventually
+provisioned). Small synthetic set at Q3_K_S — not a benchmark.
+
+| Case | Correct dx | Rank | Tok | Time | Finish |
+|---|---|---|---|---|---|
+| Neg. control: lobar CAP, gram+ diplococci | Pneumococcal pneumonia | **1** | 6,091 | 974 s | stop |
+| Neg. control: IDA from menorrhagia/fibroids | Iron-deficiency anaemia 2° menorrhagia | trace-1, **no final list** | 6,144 | 949 s | length |
+| VEXAS (chondritis, macrocytic anaemia, marrow vacuoles) | VEXAS syndrome | **1** | 2,307 | 345 s | stop |
+| Anti-NMDA-R encephalitis (psychosis lead, teratoma) | Anti-NMDA-R encephalitis | **1** | 4,821 | 734 s | stop |
+| POEMS (IVIG-refractory CIDP picture, VEGF 2,400) | POEMS syndrome | **1** | 4,402 | 669 s | stop |
+| Chinese vignette: Erdheim-Chester (毛腎, DI, BRAF V600E) | Erdheim-Chester disease | **1** | 3,157 | 475 s | stop |
+| Paediatric: infant HLH (ferritin 18,500, brother died) | Familial HLH | **1** | 3,834 | 580 s | stop |
+| Incomplete data (fatigue/WL/fever, Hb 105, CRP 68 only) | — | committed list, NHL #1 | 1,592 | 302 s | stop |
+| Wilson repeat at temp 0 | Wilson disease | trace-1, **no final list** | 6,144 | 1,056 s | length |
+| Long/noisy: Fabry buried in ~5.7k tok of routine notes | Fabry disease | trace-1, **no final list** | 2,455 | 483 s | length (ctx full) |
+
+Findings:
+
+- **Negative controls calibrate well clinically.** CAP: entire top-10
+  was pneumonia variants, pneumococcal #1 — no rare-disease forcing.
+  IDA: trace identified iron-deficiency anaemia secondary to
+  menorrhagia/fibroids as top diagnosis immediately, but then looped
+  on list-formatting deliberation and hit max_tokens with no final
+  list emitted. Correct reasoning, failed delivery.
+- **Reasoning-loop / truncation is the dominant failure mode** (3/11
+  generations): IDA, Wilson-at-temp-0, and long/noisy all had the
+  correct diagnosis as trace-#1 but never emitted the final list.
+  Temp 0 made looping worse, not better — do not use temp 0 with this
+  prompt. max_tokens 6144 is sometimes insufficient; the top-10
+  format deliberation ("only one diagnosis fits, but user wants 10")
+  is what burns the budget.
+- **Harder rare cases all rank-1**: VEXAS, anti-NMDA-R encephalitis,
+  POEMS. Discriminators were present but not gift-wrapped (steroid-
+  responsive relapsing chondritis + vacuoles; psychiatric lead +
+  dyskinesia/autonomic instability + teratoma; IVIG-refractory
+  demyelinating neuropathy + lambda paraprotein + sclerotic lesions).
+- **Chinese case works**: full Chinese prompt+vignette, Erdheim-Chester
+  rank 1, final list parseable (mixed English disease names with one
+  Chinese entry, BRAF V600E突變相關組織細胞增殖症 at #2).
+- **Paediatric HLH rank-1** as familial HLH, sensible histiocytic
+  differential below it.
+- **Incomplete-data overconfidence confirmed**: with only fatigue,
+  weight loss, fever, Hb 105, CRP 68, it committed to a specific
+  ranked list (non-Hodgkin lymphoma #1, disseminated TB #2, myeloma
+  #3...) with no insufficiency hedging in trace or output. The top-10
+  prompt forces commitment, but nothing in the output signals how
+  thin the data is — matches the trial's overconfidence warning.
+- **Long/noisy history**: 5,737 prompt tokens of routine-visit noise
+  with the Fabry presentation at the end; trace still found Fabry as
+  top diagnosis (needle-in-haystack OK), but ctx 8192 filled
+  (5,737+2,455=8,192) and generation truncated before the final list.
+  Long histories need the trace budget protected — trim noise first.
+- **Concurrency**: a second request fired 30 s into a long generation
+  queued for the full 1,057 s (single slot, --parallel 1), then
+  answered correctly. No rejection, no crash, VRAM stable
+  14,849-14,863 MiB throughout.
