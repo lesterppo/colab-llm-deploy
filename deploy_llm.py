@@ -442,6 +442,13 @@ try:
         cmd = [LLAMACPP_BIN, "-m", gguf_path, "--jinja", "-ngl", "99",
                "-fa", "on", "-c", str(ctx),
                "--host", "127.0.0.1", "--port", str(port)]
+        # Optional per-recipe extra serve flags (e.g. quantized KV cache
+        # --cache-type-k q8_0 --cache-type-v q8_0 for T4-tight 32B quants,
+        # --mmproj <file> for vision). Added 2026-12-10 for RaDaR-32B.
+        extra = recipe.get("llama_args") or []
+        if extra:
+            cmd += [str(x) for x in extra]
+            print(f"  llama_args: {extra}", flush=True)
         # /usr/lib64-nvidia carries libcuda.so.1 on Colab images; without it
         # libggml-cuda.so fails to load and llama-server silently falls back
         # to CPU (0 MiB VRAM, ~1.6 tok/s) even with the cudart bundle present
