@@ -289,6 +289,27 @@
       "notes": "OCC AI OCC-4B (Qwen3.5-4B fine-tune for multi-turn tool use / iterative search, Apache 2.0, Nov 2026). OFFICIAL GGUF: OCC-4B-Q8_0.gguf 4.61GB + mmproj-OCC-4B-F16.gguf 0.67GB. Serve: llama.cpp b12669, --jinja -ngl 99 -fa on -c 16384 --reasoning off. Driver has NO mmproj support - serve manually with --mmproj (granite-vision precedent); without it the recipe serves text-only. GREEN on T4 2026-12-08 (manual serve with --mmproj): peak VRAM 6,095/15,360 MiB, decode ~39.7 tok/s sustained, TTFT 0.141s, tools 4/6 (single + parallel-3 + multi-turn loop pass; forced tool_choice IGNORED - told a joke instead; error recovery asked user to disambiguate instead of retrying with the hinted value), reasoning 4/8 as-run at 256-token budget (6/8 likely - 2 fails were correct working truncated mid-answer; budget >=512 tokens for scored reasoning even with --reasoning off), needle 2/2 @9.5k/13.2k prompt tokens, Chinese 3/3, instruction 3/3, vision 4/4, temp-0 consistent. CPU-fallback trap hit live: libggml-cuda.so needs libcuda.so.1 - LD_LIBRARY_PATH must include /usr/lib64-nvidia or llama-server silently runs CPU (0 MiB VRAM, 1.6 tok/s); deploy_llm.py patched 2026-12-08. Port 8080 is occupied on the Colab VM - use e.g. 18080 for manual serves. Vendor claim (unverified): Workplace Assistant 75.30 instruct / 79.45 thinking. Doc docs/occ-4b-deep-test.md.",
       "proven_t4": true,
       "proven_date": "2026-12-08"
+    },
+    "radar-32b-q3": {
+      "backend": "llamacpp",
+      "model_ref": "mradermacher/RaDaR-32B-GGUF",
+      "gguf_file": "RaDaR-32B.Q3_K_S.gguf",
+      "quant": "Q3_K_S",
+      "params_b": 32,
+      "vram_gb": 14.9,
+      "min_vram_gb": 14,
+      "ctx": 8192,
+      "llama_args": [
+        "--cache-type-k",
+        "q8_0",
+        "--cache-type-v",
+        "q8_0",
+        "--parallel",
+        "1"
+      ],
+      "notes": "RaDaR (Rare Disease Navigator) 32B reasoning LLM for rare-disease diagnosis (sczzz/RaDaR-32B, Apache-2.0, DeepSeek-R1-Distill-Qwen-32B init, SFT+DPO; Nature Medicine Dec 2026). Official BF16 ~65.5GB does NOT fit T4. COMMUNITY static GGUF (mradermacher; no imatrix/i1 repo exists, checked 2026-12-10): Q3_K_S 14,392,329,344 B (13.40 GiB) verified against HF file list; Q2_K 12,313,097,344 B (11.47 GiB) is the fallback. Serve llama.cpp b12669 --jinja -ngl 99 -fa on -c 8192 + q8_0 KV cache (driver llama_args support added 2026-12-10). Prompt: user message only, NO system prompt; model-card top-10 diagnosis template; temp 0.6/top_p 0.95, generous max_tokens (reasoning trace counts). CAVEAT: Q3_K_S is far below the BF16 model evaluated in the trial - expect degraded diagnostic accuracy. GREEN on T4 2026-12-10 (kyu110110): VRAM 14,855/15,360 MiB steady (505 MiB headroom, single slot only - do not raise ctx/parallel), decode 5.77-5.91 tok/s, prefill ~160-176 tok/s; synthetic classic vignettes with model-card top-10 prompt: Wilson/Fabry/AIP all correct at rank 1, traces 3.5k-5.4k tok, 603-928 s/case, finish=stop; think trace inline in content, budget max_tokens >=6144. Tunnel trycloudflare 403 from agent VM egress, server verified VM-side, tunnel unverified from residential. Doc docs/radar-32b-deep-test.md.",
+      "proven_t4": true,
+      "proven_date": "2026-12-10"
     }
   },
   "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
