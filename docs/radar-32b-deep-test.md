@@ -154,3 +154,78 @@ Findings:
   queued for the full 1,057 s (single slot, --parallel 1), then
   answered correctly. No rejection, no crash, VRAM stable
   14,849-14,863 MiB throughout.
+
+## Battery #3: loop-truncation fixes (2026-12-11, ppoppo2052, free T4)
+
+Overnight session was reclaimed; redeployed the same `radar-32b-q3`
+recipe (kyu110110 GPU-unavailable, ppoppo2052 served; ppoppo205 /
+arXiv rotation untouched). Baseline failure traces re-measured:
+IDA top-10 loop = most-repeated word 8-gram x43; Wilson temp-0 x28;
+long/noisy Fabry x3 (not a repetition loop — plain trace-length
+deliberation filling ctx). Anti-loop sampling params verified parsed
+by llama-server b12669 via invalid-type probes (HTTP 400 on string
+values for `repeat_penalty`, `presence_penalty`, `frequency_penalty`,
+`dry_multiplier`, `dry_base`, `dry_allowed_length`, `repeat_last_n`);
+`dry_penalty_last_n: -1` is rejected (must be >= 0), used 8192.
+Per-request `reasoning_budget` is silently ignored (string accepted,
+HTTP 200) — server flag only.
+
+Anti-loop combo used below: `repeat_penalty 1.1, repeat_last_n 2048,
+dry_multiplier 0.8, dry_base 1.75, dry_allowed_length 2,
+dry_penalty_last_n 8192`. Temp 0.6 / top_p 0.95 throughout.
+8-gram = most-repeated word 8-gram in the think trace (loop metric).
+
+| Run | List? | Rank | Tok | Time | Finish | 8-gram |
+|---|---|---|---|---|---|---|
+| IDA baseline top-10 (battery #2) | no | trace-1 | 6,144 | 949 s | length | 43 |
+| IDA top-5 | yes (5) | 1 | 5,146 | 954 s | stop | 8 |
+| IDA top-10 + anti-loop | yes (10) | 1 | 4,610 | 836 s | stop | 3 |
+| IDA top-10, max_tokens 7600 | yes (10) | 1 | 5,101 | 936 s | stop | 14 |
+| Wilson temp-0 baseline (battery #2) | no | trace-1 | 6,144 | 1,056 s | length | 28 |
+| Wilson top-5 + anti-loop, temp 0.6 | yes (5) | 1 | 3,033 | 545 s | stop | 2 |
+| Fabry long/noisy baseline (battery #2) | no | trace-1 | 2,455 | 483 s | length (ctx) | 3 |
+| Fabry long top-5 + anti-loop (max 2400) | no | trace-1 | 2,400 | 505 s | length (ctx) | 1 |
+| Fabry long top-5 + anti-loop + `--reasoning-budget 1500` | no | trace-1 | 2,400 | 507 s | length (ctx) | 1 |
+| Fabry trimmed (core only) top-5 + anti-loop | yes (5) | 1 | 2,345 | 417 s | stop | 1 |
+| VEXAS top-5 + anti-loop (regression; baseline top-10: 2,307 tok/345 s) | yes (5) | 1 | 1,653 | 295 s | stop | 1 |
+
+Findings:
+
+- **Anti-loop sampling is the strongest single fix** on the IDA
+  looper: fewest tokens, lowest loop metric (43 -> 3), and the only
+  IDA list that reads like a real differential (IDA, chronic
+  menorrhagia/leiomyomata, reactive thrombocythemia, Plummer-Vinson,
+  thalassaemia intermedia...). Side effects: occasional token-level
+  artifacts ("uterleiomyomata", VEXAS list "polychONDritis",
+  "MyelodysPlastic") — DRY/repeat-penalty distorting repeated
+  subwords/casing. Rank-1 unaffected in these runs.
+- **Top-5 alone also rescued IDA** but barely (5,146 tok, 8-gram x8)
+  and items 2-5 were features, not diagnoses (uterine leiomyoma,
+  reactive thrombocytosis, koilonychia...). The top-10 big-budget run
+  emitted at 5,101 tok — under the old 6,144 cap — with 8-gram x14
+  and a feature-list tail: **run-to-run variance at temp 0.6 is
+  large, the baseline failure is not deterministic, and n=1 per cell
+  cannot prove any fix.** Bigger max_tokens is not a fix, just a
+  longer leash.
+- **Combo top-5 + anti-loop** validated on Wilson (list, rank 1,
+  3,033 tok vs temp-0 truncation), VEXAS regression (rank 1, faster
+  than baseline), and trimmed Fabry (rank 1, clean list). Wilson
+  items 2/4 were invented variants ("Familial neurologic Wilson-type
+  disease", "Copper transport disorder type 1") — top-5 forcing on a
+  one-diagnosis case still pads the list.
+- **Long/noisy history is NOT fixed by top-5, anti-loop, or
+  `--reasoning-budget 1500`.** Fabry trace deliberation alone exceeds
+  the ~2,400 tokens left in ctx; the reasoning-budget server flag
+  produced no observable effect (2,400/2,400 tokens inside `<think>`,
+  no injected end-of-thinking). Trimming the history client-side is
+  the working fix (prompt 5,736 -> 250 tok, list emitted). Rule:
+  keep prompt <= ~2k tokens so >= 6k remains for trace+list.
+- Recommended config: top-5 prompt (trial primary endpoint),
+  temp 0.6/top_p 0.95, anti-loop combo above, max_tokens 6144,
+  prompt trimmed to <= ~2k tokens. Expect occasional name/casing
+  artifacts from DRY; do not use temp 0.
+
+Traces: `~/workspace/radar-32b/battery3_results.jsonl` (8 gens),
+harness `battery3.py` there. Session left running on ppoppo2052
+(server restarted plain, no reasoning-budget, after the RB probe;
+tunnel unchanged).
