@@ -125,6 +125,12 @@ LLM details below.
 |---|---|---|
 | aixdecision-4b | aiXcoder aiXdecision-261115 (4B, Apache-2.0) predicate/choice/score decisions with calibrated probabilities, repo PyTorch backend `POST /v1/decisions`, manual VM-side scripts in [decision/aixdecision-4b/](decision/aixdecision-4b/) (not wired into deploy.py — not an OpenAI-chat API) | GREEN 2026-12-15 free T4: predicate+choice 62/62, ECE ~2.4–4.6%, mean latency 0.248s, VRAM 9,081 MiB loaded / 13,551 long-ctx. **Score-type weak** (65% SWE / 37.5% general exact, 92.9% within-1, ~0.5 level conservative — recalibrate per task); **abstention poor** (no-evidence p=0.64–0.79 optimistic). T4 fixes load-bearing: FP16 patch, transformers==5.8.1 pin, flash-linear-attention uninstalled (fla kernel 96KB shared > T4 64KB; torch fallback, needle OK to 18.3k but ~4k/~32k geometries 503 OOM). See [docs/aixdecision-4b-deep-test.md](docs/aixdecision-4b-deep-test.md) |
 
+## Proven on T4 — vision encoder (live-tested 2026-12-15)
+
+| Recipe | What it does | Result |
+|---|---|---|
+| vjepa2-1-vitg | Meta V-JEPA 2.1 ViT-g/16 384 (1.013B encoder, MIT) dense + pooled video embeddings, manual VM-side scripts in [vision/vjepa2-1-vitg/](vision/vjepa2-1-vitg/) (not wired into deploy.py — embedding worker, not chat) | GREEN 2026-12-15 free T4: UCF101 10-class×25 group-split probe 100%, kNN-1 LOO 99.2%, 16f/384px 1.12 s/clip FP16 peak 2,211 MiB (64f 9.32 s, 2,985 MiB), deterministic. Pooled embedding order-insensitive (shuffle cos 0.970; token-level 0.718) — attentive pooling for temporal tasks. **2.0 ViT-L (HF, 256px) matched/beat it on pooled classification at 0.20 s/clip**; 2.1's case is dense features. Load fixes load-bearing: upstream torch.hub base URL is localhost:8300 (broken), mmap-extract target_encoder from 16.88GB checkpoint, chunk fp32 tensors (RAM OOM). See [docs/vjepa2-1-vitg-deep-test.md](docs/vjepa2-1-vitg-deep-test.md) |
+
 ## OCR workers (batch, not served)
 
 | Worker | Model | Result |
@@ -347,6 +353,21 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     int16/mp3 conversion, and budget RTF ~1.8 gen-only / ~2.8 wall
     (per-invocation load, first job +compile ~10 min).
 
+17. **V-JEPA 2.1 torch.hub broken + 16.88GB checkpoint (2026-12-15).**
+    `facebookresearch/vjepa2` @204698b ships
+    `VJEPA_BASE_URL = "http://localhost:8300"` in
+    `src/hub/backbones.py` (real dl.fbaipublicfiles.com line commented
+    out) — `torch.hub.load` downloads from localhost and fails. Clone
+    for code, wget the checkpoint directly, and mmap-extract
+    `target_encoder` only (file also holds encoder+predictor+optimizer;
+    whole-file load OOM-kills the 12GB RAM cgroup). Same RAM class:
+    lists of fp32 [3,16,384,384] clip tensors (28MB each) silently
+    OOM-killed a 250-clip run — uint8 cache + chunked conversion.
+    Stock SDPA mem-efficient DOES run on sm_75 here (torch 2.14,
+    head_dim 64, 18,432 tokens peak 2,985 MiB) — pitfall 12's
+    no-kernel finding is shape/dtype-dependent, measure per model.
+    Recipe: `vision/vjepa2-1-vitg/`.
+
 ## Supervisor (surviving longer than one session)
 
 Free Colab sessions are reclaimed server-side; nothing here prevents
@@ -410,3 +431,4 @@ model in ~40s); foreground `colab.py exec` also hung on that step while
 Always `undeploy` when done: kills server/tunnel procs, then `stop`
 halts compute-unit billing immediately. Never leave sessions running —
 free-tier quota is per-day and shared across the account.
+
