@@ -155,7 +155,31 @@ dense probes) would be needed to justify the 5.5× cost.
 
 ## Not tested
 
-Predictor / masked latent prediction, action-conditioned planning
+Action-conditioned planning
 (2-AC is a different checkpoint), dense downstream probes
 (depth/segmentation), SSv2/Kinetics-scale classification,
 multi-view/TTA, INT8 quantization, serving/tunnel (batch worker only).
+
+
+## Addendum 2026-12-15: predictor / masked latent prediction — GREEN
+
+Predictor loaded strict-clean from the same checkpoint (55.4M params,
+24 layers, predictor_embed_dim 384, 8 mask tokens, return_all_tokens)
+and run in image mode (T=1, 384px, 24x24 patches) on free T4.
+Recipe: `vision/vjepa2-1-vitg/predict.py`. API facts that bite:
+context tokens come from `encoder` with `training=True` (hierarchical
+layers 9/19/29/39 concat, 5632-d); true tokens from `target_encoder`
++ per-1408-chunk layer_norm; mask index tensors must be [B,N] 2-D
+(1-D broadcasts in RoPE and crashes); mask_index=0 best of 8.
+
+Predicted-vs-true cosine (6 UCF101 frames, Archery/Biking/CliffDiving/
+HorseRiding/PlayingGuitar/Skiing): single 4x4-patch block 0.904,
+center 25% 0.871, left/right/top/bottom half 0.82-0.87, random 50%
+0.914, checkerboard 50% 0.922. Baselines: random patch-bank token
+0.539, mean token 0.732, shuffled-position truth ~0.71. NN patch
+retrieval decode (34,560-patch bank, source clip excluded) gives
+semantically correct fills (grass/trees, horse body); true-token
+decode ceiling NN cosine ~0.80. JEPA predicts embeddings, not
+pixels — retrieval decode is a visualization, not generation.
+Interactive demo built from these runs: latent inpainting HTML
+(paint mask -> predicted embeddings -> NN patch decode).
