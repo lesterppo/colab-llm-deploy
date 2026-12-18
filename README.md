@@ -11,6 +11,8 @@ generated video — then tear it down when you're done.
 | Video | `python3 deploy_media.py generate --kind video --model ltx23 --prompt "..."` | Text-to-video MP4 (LTX-2.3 22B); `--model ltx23-chain` for longer chained videos; `--model minimax-h3` for MiniMax H3 33B 4-step INT8 with native audio (640x960, ~5s, GREEN 2026-11-11); `--model wan22-5b` for Wan 2.2 TI2V-5B fp16, T2V+I2V, silent (832x480, ~3.4s, GREEN 2026-11-12) |
 | Audio | `python3 deploy_media.py generate --kind audio --model chatterbox --text1 "..."` | TTS + voice cloning (Chatterbox, LongCat-AudioDiT2), TTS/ASR/S2S (LFM3-Audio-2B), lyrics-to-song (YuE2-3B, MiniMax Music 3) |
 | Music | `python3 deploy_media.py generate --kind music --model ace-music-flash --caption "..." --lyrics-file lyrics.txt` | Lyrics-to-song audio (ACE Music v1 Flash full-song GREEN 2026-12-13, YuE2-3B, MiniMax Music 3 INT8) |
+| Web agent | `vision/molmoweb2-4b/gen.py` on the VM (manual) | Screenshot+task → computer_use action (MolmoWeb2-4B GREEN 2026-12-18, grounding 32/32 synthetic) |
+| 3D-as-code | `3d/dust-4b/gen.py` + `execute.py` on the VM (manual) | Text/photo → Sand3D program → GLB (Dust-4B GREEN 2026-12-18, 9/9 ran; **weights CC BY-NC 4.0, research only**) |
 | Decision | `decision/aixdecision-4b/{setup,serve,gen}.py` on the VM (manual) | Predicate/choice/score decisions with calibrated probabilities (aiXdecision-4B GREEN 2026-12-15, predicate+choice 62/62) |
 | 3D | `python3 3d/brush-lighthouse/deploy_brush.py` | Trains a lighthouse-island Gaussian splat with Brush 0.3.0 (30,000 steps, ~6 min train, mean val PSNR 18.59 dB); `3d/viewer/build_standalone.py` builds the phone-proof standalone viewer for any splat |
 
@@ -132,6 +134,7 @@ It warms the HF cache for gated/rate-limited repos before serving.
 | `occ-4b-q8` | llama.cpp | 4.7B | GGUF Q8_0 | ~6.1 GB | T4-ok (tool-use agent; forced tool_choice ignored) |
 | `nanbeige43-3b-q8` | llama.cpp | 4.2B | GGUF Q8_0 | ~7.1 GB | T4-ok (looped agent; ctx 32768, q8_0 KV; tools 5/6, reasoning 8/8) |
 | `zaya15-8b-q4` | llama.cpp | 9.5B (1.3B active) | GGUF Q4_K_M | ~6.3 GB | T4-ok (~73 tok/s; **tool calls mostly unparsed — no agent loops**) |
+| `minicpm5-15b-a25b-q4` | llama.cpp b12847 | 15B (2.5B active) | GGUF Q4_K_M | ~9.8 GB | T4-ok (ctx 32768; ~90 tok/s; tools 11/12 thinking-on) |
 
 The driver refuses to load an unquantized 27B+ model on a <30GB GPU instead of
 OOMing silently, and caps vLLM `--max-model-len` at 4096 on the T4 tier
