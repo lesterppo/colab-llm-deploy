@@ -38,8 +38,11 @@ DEPLOY_LOG = "/content/deploy_llm.log"
 OLLAMA_VER = "0.40.11"
 CLOUDFLARED_VER = "2026.9.3"
 VLLM_VER = "0.30.0"
-LLAMACPP_VER = "b12669"
-LLAMACPP_BUILD = "12669"  # numeric part, for --version idempotency check
+LLAMACPP_VER = "b12847"
+LLAMACPP_BUILD = "12847"  # numeric part, for --version idempotency check
+# NOTE 2026-12-18: bumped b12669 -> b12847 for MiniCPM5-15B-A2.5B support
+# (model-card minimum build; GREEN on T4 2026-12-18, peak 9,767 MiB @32k).
+# Other llamacpp recipes were NOT retested on b12847.
 # NOTE 2026-11-24: bumped b11552 -> b12669 for Inkling 2 Mini support
 # (inkling2_loop arch landed in PR #32694, >= b12600; PR #32704 fix in
 # b12611; PR #32799 tokenizer fix ~b12641). b11552 fails with
