@@ -15,6 +15,10 @@ generated video — then tear it down when you're done.
 | 3D-as-code | `3d/dust-4b/gen.py` + `execute.py` on the VM (manual) | Text/photo → Sand3D program → GLB (Dust-4B GREEN 2026-12-18, 9/9 ran; **weights CC BY-NC 4.0, research only**) |
 | Document parse | `ocr/granite-docling-v2-2b/gen.py` on the VM (manual) | Page image → DocLang + Markdown, tables/formulas/bboxes (Granite Docling V2 2B GREEN 2026-12-18, table 21/21 cells; **FP32/BF16 only — FP16 overflows on T4**) |
 | Decision | `decision/aixdecision-4b/{setup,serve,gen}.py` on the VM (manual) | Predicate/choice/score decisions with calibrated probabilities (aiXdecision-4B GREEN 2026-12-15, predicate+choice 62/62) |
+| Forecasting | `forecast/chronos-3-large/gen.py` on the VM (manual) | Probabilistic time-series forecast, 103 quantiles + covariates (Chronos-3-large GREEN 2026-12-18, calibrated intervals, weak direction; **`cross_learning=False` mandatory**) |
+| Translation | `translation/hy-mt3-1.8b/gen.py` on the VM (manual) | Dedicated MT 102 languages incl. Cantonese (Hy-MT3-1.8B GREEN 2026-12-18, 80 tok/s, HK->EN chrF++ 69.9; weak medical EN->zh) |
+| Video understanding | `vision/wemm-video-2b/gen.py` on the VM (manual) | Video+audio QA/transcription (WeMM-Video-2B GREEN 2026-12-18, 18/20, WER 0.0; transformers==5.2.0 pin + BF16 cast) |
+| Image->SVG | `svg/unlimited-svg/gen.py` on the VM (manual) | Editable SVG program with named layers/text (Unlimited-SVG GREEN 2026-12-18, valid XML 7/7, SSIM up to 0.992) |
 | 3D | `python3 3d/brush-lighthouse/deploy_brush.py` | Trains a lighthouse-island Gaussian splat with Brush 0.3.0 (30,000 steps, ~6 min train, mean val PSNR 18.59 dB); `3d/viewer/build_standalone.py` builds the phone-proof standalone viewer for any splat |
 
 > **Status: live-tested on free Colab T4s.**
