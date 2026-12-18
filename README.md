@@ -13,6 +13,7 @@ generated video — then tear it down when you're done.
 | Music | `python3 deploy_media.py generate --kind music --model ace-music-flash --caption "..." --lyrics-file lyrics.txt` | Lyrics-to-song audio (ACE Music v1 Flash full-song GREEN 2026-12-13, YuE2-3B, MiniMax Music 3 INT8) |
 | Web agent | `vision/molmoweb2-4b/gen.py` on the VM (manual) | Screenshot+task → computer_use action (MolmoWeb2-4B GREEN 2026-12-18, grounding 32/32 synthetic) |
 | 3D-as-code | `3d/dust-4b/gen.py` + `execute.py` on the VM (manual) | Text/photo → Sand3D program → GLB (Dust-4B GREEN 2026-12-18, 9/9 ran; **weights CC BY-NC 4.0, research only**) |
+| Document parse | `ocr/granite-docling-v2-2b/gen.py` on the VM (manual) | Page image → DocLang + Markdown, tables/formulas/bboxes (Granite Docling V2 2B GREEN 2026-12-18, table 21/21 cells; **FP32/BF16 only — FP16 overflows on T4**) |
 | Decision | `decision/aixdecision-4b/{setup,serve,gen}.py` on the VM (manual) | Predicate/choice/score decisions with calibrated probabilities (aiXdecision-4B GREEN 2026-12-15, predicate+choice 62/62) |
 | 3D | `python3 3d/brush-lighthouse/deploy_brush.py` | Trains a lighthouse-island Gaussian splat with Brush 0.3.0 (30,000 steps, ~6 min train, mean val PSNR 18.59 dB); `3d/viewer/build_standalone.py` builds the phone-proof standalone viewer for any splat |
 
