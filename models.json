@@ -530,6 +530,17 @@
    "notes": "Ai2 MolmoWeb2-4B visual web agent (Qwen3.5-4B full fine-tune incl. vision encoder, Apache 2.0). Batch worker vision/molmoweb2-4b/gen.py, NOT a served recipe. FP16 transformers 5.8.1 sdpa greedy (unlike Molmo3-4B BF16-only; stock Qwen3.5 arch, FP16 works on sm_75); uninstall flash-linear-attention/causal-conv1d first (torch fallback). System prompt literally 'molmoweb', screenshot 1280x720 + task, computer_use action coords 0-1000, history keeps newest screenshot only. GREEN on T4 2026-12-18: grounding 32/32 parse + 32/32 in-box on synthetic UIs (distractors 2/2, zh instructions 4/4, mean center distance 0.0031), multi-step trace 4/5 (repeat-action loop on unchanged page - add a guard), median 4.8s/action, VRAM 9,053 MiB after load / torch peak alloc 13,396 MiB, practical ctx cap <=16k total input (20k probe hit with allocator OOM retries). Synthetic UIs only - no live-web test; vLLM route untested. Doc docs/molmoweb2-4b-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-18"
+  },
+  "wemm-video-2b": {
+   "backend": "transformers-native",
+   "model_ref": "tencent/WeMM-Video-2B",
+   "params_b": 2,
+   "vram_gb": 6.4,
+   "min_vram_gb": 8,
+   "vision": true,
+   "notes": "Video+audio understanding batch worker vision/wemm-video-2b/gen.py, NOT served. Apache 2.0, arXiv:2611.26409. MANDATORY: transformers==5.2.0 pin (5.24.1 generate dies get_query_offset) + cast 56 residual BF16 audio-qformer params to FP16 post-load (else audio Half-vs-BFloat16). FP16 sdpa greedy enable_thinking=False. GREEN T4 2026-12-18: battery 18/20 synthetic clips, audio WER 0.0, muted ablation no hallucination, peak VRAM 6372MiB, median 0.64s/clip. Weak burned-text digit OCR (fps-sensitive); synthetic only. Doc docs/wemm-video-2b-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-18"
   }
  },
  "threed_workers_note": "3D batch workers (not served): file-based jobs on the VM, no HTTP server/tunnel. deploy.py reads only models['models']; this key is documentation.",
@@ -543,6 +554,49 @@
    "vision": true,
    "license": "CC BY-NC 4.0 weights - RESEARCH / NON-COMMERCIAL ONLY",
    "notes": "Sandflow Dust-4B image/text -> editable Sand3D Python program (Qwen3.5-4B fine-tune, arXiv:2612.20963). WARNING: weights CC BY-NC 4.0, research/non-commercial only; Sand3D library Apache 2.0. Batch worker 3d/dust-4b/gen.py + execute.py (sandboxed subprocess, bpy==5.2.5 + sand3d v1.7.0 venv), NOT served. FP16 transformers 5.24.1 sdpa greedy, fixed system prompt + JSON header largest_dimension mm. GREEN on T4 2026-12-18: 9/9 programs ran first-try sandboxed (7 text + sofa photo + quad sheet), largest-dim error 0-0.7% on 5/9, peak VRAM 8,844 MiB, decode 13.1-14.0 tok/s, sofa-class 172-216s/object. Generated code is untrusted - execute.py sandbox only (unshare -n not permitted on Colab). Doc docs/dust-4b-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-18"
+  }
+ },
+ "forecast_workers_note": "Batch forecasting workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",
+ "forecast_workers": {
+  "chronos-3-large": {
+   "backend": "chronos-forecasting",
+   "model_ref": "amazon/chronos-3-large",
+   "params_b": 1.5,
+   "vram_gb": 3.1,
+   "min_vram_gb": 4,
+   "vision": false,
+   "notes": "Time-series forecasting batch worker forecast/chronos-3-large/gen.py, NOT served. Apache 2.0, chronos-forecasting==3.0.0 FP16. CRITICAL: predict_df cross_learning=False mandatory - default True leaks future into walk-forward origins (fake direction 0.894 vs honest 0.574). GREEN T4 2026-12-18: peak VRAM 3.10GB, 0.25s/series, intervals calibrated cov80 0.81-0.89 post-cutoff OOS NVDA/QQQ/HSI/BTC, direction weak, no strategy edge vs buy-hold; covariate RMSE 7.92->2.05 synthetic. Doc docs/chronos-3-large-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-18"
+  }
+ },
+ "translation_workers_note": "Batch translation workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",
+ "translation_workers": {
+  "hy-mt3-1.8b": {
+   "backend": "llamacpp",
+   "model_ref": "tencent/Hy-MT3-1.8B-GGUF",
+   "params_b": 1.8,
+   "vram_gb": 2.5,
+   "min_vram_gb": 4,
+   "ctx": 8192,
+   "vision": false,
+   "notes": "Dedicated MT batch worker translation/hy-mt3-1.8b/gen.py, NOT served. Apache 2.0, arXiv:2611.27673, Q8_0 GGUF 1.91GB, llama.cpp b12847 prebuilt CUDA + cudart, LD_LIBRARY_PATH incl /usr/lib64-nvidia (else silent CPU fallback). GREEN T4 2026-12-18: VRAM 2517MiB, 80.4 tok/s, chrF++ HK-Trad->EN 69.9 / medical zh->EN 72.3 / Cantonese->EN 60.0, numbers 27/27; weak medical EN->zh. Doc docs/hy-mt3-1.8b-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-18"
+  }
+ },
+ "svg_workers_note": "Batch image->SVG workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",
+ "svg_workers": {
+  "unlimited-svg": {
+   "backend": "transformers-native",
+   "model_ref": "baidu/Unlimited-SVG",
+   "params_b": 3.3,
+   "vram_gb": 8.9,
+   "min_vram_gb": 12,
+   "vision": true,
+   "notes": "Image->editable SVG batch worker svg/unlimited-svg/gen.py, NOT served. MIT, arXiv:2612.24780, 3.3B MoE. transformers==4.46.3, BF16-emulated eager (FP16 masked_scatter_ dies, sdpa unsupported), safetensors header stream-rewrite + streamed CUDA load, chunked SAM attention patch - all load-bearing, in gen.py. GREEN T4 2026-12-18: valid XML 7/7, raster embed 0/7, SSIM 0.79-0.99, chart/diagram/zh text exact, peak VRAM 8879MiB, 20-83s/image. Doc docs/unlimited-svg-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-18"
   }
