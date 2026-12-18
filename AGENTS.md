@@ -29,6 +29,8 @@ python3 deploy_media.py undeploy --session NAME
 # write /content/molmoweb2_config.json, upload vision/molmoweb2-4b/gen.py, run it
 # 3D-as-code -> Sand3D program + GLB (manual VM-side; weights CC BY-NC 4.0!)
 # write /content/dust_config.json, upload 3d/dust-4b/{gen,execute}.py, run gen then execute
+# Document parse -> DocLang + Markdown (manual VM-side; FP32/BF16 only, FP16 overflows!)
+# upload page PNGs (144 DPI) + ocr/granite-docling-v2-2b/gen.py, run it, poll /content/docling_status.json
 
 # Decision -> predicate/choice/score probabilities (manual VM-side, no deploy wiring)
 # upload decision/aixdecision-4b/{setup,serve,gen}.py to the VM, exec_detach each:
@@ -138,6 +140,7 @@ LLM details below.
 | Worker | Model | Result |
 |---|---|---|
 | unlimited-ocr | baidu/Unlimited-OCR (3B, MIT) | **PARTIAL — single-page GREEN, multi-page RED on T4** (2026-12-01, cyc236es, 4 VMs). Native transformers `UnlimitedOcrForConditionalGeneration` (5.22.1), bf16 + `torch.autocast` (mandatory — see `ocr/README.md` pitfall 1). Load 32–34 s, 6.5GB VRAM; decode 32–37 tok/s, ~25–35 s/dense A4 page. Full 18-page GI paper chunked: mean clean-CER 0.052, word recall 0.971. One-shot multi-page ceiling is **3 pages** (4/5/18 OOM in prefill, VRAM +2.4GB/page); 16:9 slides OOM in gundam at any DPI (base only); output is layout-grounded `region [box]text`, NOT markdown, and the "convert to markdown" prompt is ignored (prompt-invariant across 4 prompts); tables detected + transcribed but flattened (no markdown syntax); silent mid-page omission on abstract pages (EOS before the Results tail, 2/3 title pages). Worker: `ocr/unlimited_ocr_deploy.py` (file-based job queue, no tunnel). Full evidence: [docs/unlimited-ocr-deep-test.md](docs/unlimited-ocr-deep-test.md). Skill: `ocr/SKILL.md`. |
+| granite-docling-v2-2b | ibm-granite/granite-docling-v2-2b (2.68B stored, Apache 2.0) | **GREEN 2026-12-18** (kyu008008) — page image → DocLang (type+bbox+reading order) → Markdown via docling-core, transformers 5.24.1 sdpa greedy `<doclang>`. **FP32/BF16 only: FP16 overflows to "!" garbage on sm_75** (pitfall 20). Peak VRAM 8,988 MiB FP32 (5,498 BF16 emulated), decode 13–21 tok/s; synthetic 8.9–23.9 s/page, real GI paper 39–55 s/page. Table **21/21 cells exact** incl. merged header, zh-en 7/7, two-column order OK, dense small print 4/4, Markdown export 12/12. Weak: LaTeX formula mangling, rare zh char error （鉍→鈹）, rotated pages drop lines. Worker: `ocr/granite-docling-v2-2b/gen.py` (manual VM-side, not wired). Vs unlimited-ocr: Docling = structure/tables/Markdown; Unlimited = raw text recall, flattened tables. See [docs/granite-docling-v2-2b-deep-test.md](docs/granite-docling-v2-2b-deep-test.md) |
 
 ## Training-track probes (2026-11-24/25)
 
@@ -279,6 +282,13 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     vs 11/12 on; toggle is `chat_template_kwargs.enable_thinking`,
     traces land in `reasoning_content`. Forced `tool_choice` is
     ignored in both modes (same as Nanbeige/OCC-4B).
+
+20. **Granite Docling V2 FP16 overflow (2026-12-18).** On T4/sm_75,
+    FP16 generates "!" repeated to max_new_tokens (invalid DocLang,
+    267 s wasted). Use FP32 (fastest, 9.0GB peak) or BF16 (emulated,
+    5.5GB peak, 12.1 tok/s). Same BF16-trained-model trap class as
+    Molmo3; MolmoWeb2/Dust FP16 working does not generalize. Decode
+    with `skip_special_tokens=False` or DocLang tags vanish.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
