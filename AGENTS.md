@@ -125,6 +125,10 @@ LLM details below.
 
 | molmoweb2-4b | Ai2 MolmoWeb2-4B visual web agent batch worker (screenshot+task → computer_use action), `vision/molmoweb2-4b/gen.py`, not served | GREEN 2026-12-18 FP16 transformers 5.8.1 (stock Qwen3.5 arch — unlike Molmo3 BF16-only): grounding 32/32 in-box synthetic UIs, trace 4/5 (repeat-action loop on unchanged page), median 4.8s/action, VRAM 9,053 MiB load / 13,396 peak alloc, ctx cap ≤16k input. No live-web test. See [vision/molmoweb2-4b/README.md](vision/molmoweb2-4b/README.md), [docs/molmoweb2-4b-deep-test.md](docs/molmoweb2-4b-deep-test.md) |
 | dust-4b | Sandflow Dust-4B text/photo → editable Sand3D Python → GLB, `3d/dust-4b/{gen,execute}.py`, not served. **Weights CC BY-NC 4.0 — research/non-commercial only** | GREEN 2026-12-18 FP16 transformers 5.24.1: 9/9 programs ran first-try sandboxed, largest-dim error 0–0.7% on 5/9, peak VRAM 8,844 MiB, 13.1–14.0 tok/s, sofa-class 172–216s. Generated code untrusted — execute.py sandbox only. See [3d/dust-4b/README.md](3d/dust-4b/README.md), [docs/dust-4b-deep-test.md](docs/dust-4b-deep-test.md) |
+| wemm-video-2b | Tencent WeMM-Video-2B video+audio understanding batch worker, `vision/wemm-video-2b/gen.py`, not served | GREEN 2026-12-18 FP16 sdpa: battery 18/20 synthetic, audio WER 0.0, muted ablation no hallucination, peak VRAM 6,372 MiB, 0.64s/clip. **transformers==5.2.0 pin + cast 56 BF16 audio-qformer params FP16** (pitfall 23). Synthetic only. See [vision/wemm-video-2b/README.md](vision/wemm-video-2b/README.md), [docs/wemm-video-2b-deep-test.md](docs/wemm-video-2b-deep-test.md) |
+| chronos-3-large | Amazon Chronos-3-large time-series forecasting batch worker, `forecast/chronos-3-large/gen.py`, not served | GREEN 2026-12-18 FP16 chronos-forecasting==3.0.0: peak VRAM 3.10GB, 0.25s/series, intervals calibrated post-cutoff OOS, direction weak/no strategy edge, covariate RMSE 7.92->2.05. **`cross_learning=False` mandatory** (pitfall 21). See [forecast/chronos-3-large/README.md](forecast/chronos-3-large/README.md), [docs/chronos-3-large-deep-test.md](docs/chronos-3-large-deep-test.md) |
+| hy-mt3-1.8b | Tencent Hy-MT3-1.8B dedicated MT (102 langs incl Cantonese) batch worker, `translation/hy-mt3-1.8b/gen.py`, not served | GREEN 2026-12-18 Q8_0 llama.cpp b12847: VRAM 2,517 MiB, 80.4 tok/s, chrF++ HK->EN 69.9/medical zh->EN 72.3/Cantonese->EN 60.0, numbers 27/27; weak medical EN->zh. cudart+libcuda LD_LIBRARY_PATH or silent CPU (pitfall 22). See [translation/hy-mt3-1.8b/README.md](translation/hy-mt3-1.8b/README.md), [docs/hy-mt3-1.8b-deep-test.md](docs/hy-mt3-1.8b-deep-test.md) |
+| unlimited-svg | Baidu Unlimited-SVG image->editable SVG batch worker, `svg/unlimited-svg/gen.py`, not served | GREEN 2026-12-18 BF16-emulated eager transformers==4.46.3: valid XML 7/7, raster 0/7, SSIM 0.79-0.99, text exact, peak VRAM 8,879 MiB, 20-83s/image. Header-rewrite + chunked SAM attention patches load-bearing (pitfall 24). See [svg/unlimited-svg/README.md](svg/unlimited-svg/README.md), [docs/unlimited-svg-deep-test.md](docs/unlimited-svg-deep-test.md) |
 | ideogram46 | Ideogram 4.6 Dev t2i/edit, ComfyUI master + molbal GGUF fork, Q4_K_M transformer + INT8 Qwen3-VL-8B encoder (ungated mirrors) | GREEN 2026-12-12: 1024×1024, 12 steps, no CFG, 410 s/image, peak VRAM 14,695 MiB, RAM 11.25GB (near cgroup). Typography 10/10, JSON layout 10/10, edit 9/10, counting 8/10, **CJK text total failure 4/10** (FLUX 3 exact). Prompt must be hand-written JSON structured caption (magic-prompt LoRA gated); edit NOT wired into deploy_media.py (manual gen_config `edit_image`). Non-commercial licence (<US$1M revenue). See [docs/ideogram46-deep-test.md](docs/ideogram46-deep-test.md) |
 | ace-music-flash | ACE Music v1 Flash full-song caption+lyrics (source install uv pytorch+vllm, lm-int8 + DiT + decoder) | GREEN 2026-12-13: full 239s Cantonese song x2 seeds 9/10, EN/Mandarin/instrumental/style 8-9/10, peak VRAM 13,387 MiB, 48kHz stereo. **Stock code fails on T4** — lm.py hardcodes vLLM bfloat16 (cc7.5 rejects); setup.py patches to float16 idempotently. RTF ~1.8 gen-only / ~2.8 wall; float peaks >1.0, gen.py peak-normalizes. ACE community licence (>US$500k revenue separate licence). See [docs/ace-music-v1-flash-deep-test.md](docs/ace-music-v1-flash-deep-test.md) |
 | longcat-audiodit2 | Meituan LongCat-AudioDiT2-NAR-3.5B dmdr diffusion TTS + voice cloning, BF16 + half VAE, transformers 4.57.3 | GREEN 2026-12-12: peak VRAM 8,214 MiB, warm RTF 0.07–0.19 (6–10× faster than LFM3), clone EN/ZH transcripts exact, ZH TTS 8/10, **EN normalization 3/10** (no text normalization — spell numbers out). MIT licence. **transformers pin <5 load-bearing** (5.24.1 → NaN/noise); FP32 load OOMs T4. deploy_media wires TTS + cloning (--audio-file + --caption). See [docs/longcat-audiodit2-deep-test.md](docs/longcat-audiodit2-deep-test.md) |
@@ -289,6 +293,33 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     5.5GB peak, 12.1 tok/s). Same BF16-trained-model trap class as
     Molmo3; MolmoWeb2/Dust FP16 working does not generalize. Decode
     with `skip_special_tokens=False` or DocLang tags vanish.
+
+21. **Chronos-3 cross_learning leakage (2026-12-18).** `predict_df`
+    defaults `cross_learning=True`: batched ids attend to each other, so
+    overlapping walk-forward windows leak future data into earlier
+    origins (fake NVDA direction 0.894 vs honest 0.574). Always pass
+    `cross_learning=False` for independent series/backtests.
+
+22. **Hy-MT3 llama.cpp silent CPU fallback (2026-12-18).** Prebuilt
+    b12847 CUDA asset needs cudart libs symlinked next to llama-server
+    AND `/usr/lib64-nvidia` in LD_LIBRARY_PATH; missing either = CPU at
+    4 tok/s, VRAM 0, no error. Do not source-build llama.cpp on the
+    2-core VM (>60 min); use the official prebuilt + cudart assets.
+
+23. **WeMM-Video-2B pin + BF16 cast (2026-12-18).** Pin
+    `transformers==5.2.0` (5.24.1 generate dies on cache
+    `get_query_offset`) and cast the 56 residual BF16 audio-qformer
+    params/buffers to FP16 after load, else every audio call dies
+    Half-vs-BFloat16. Both fixes are in `vision/wemm-video-2b/gen.py`.
+
+24. **Unlimited-SVG T4 load patches (2026-12-18).** BF16-emulated +
+    eager only (FP16 `masked_scatter_` dies, sdpa unsupported),
+    transformers==4.46.3. Safetensors header lacks `__metadata__`:
+    stream-rewrite adding `format=pt`, then streamed
+    `low_cpu_mem_usage+device_map=cuda` load (card load_file branch
+    RAM-OOMs). Vendor SAM attention materializes 12 GiB attn_bias at
+    2048px: chunked query-row monkeypatch required. All in
+    `svg/unlimited-svg/gen.py` — do not remove.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
