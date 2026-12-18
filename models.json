@@ -359,6 +359,25 @@
       "proven_t4": true,
       "quant": "Q4_K_M",
       "vram_gb": 6.3
+    },
+    "minicpm5-15b-a25b-q4": {
+      "backend": "llamacpp",
+      "ctx": 32768,
+      "gguf_file": "MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+      "llama_args": [
+        "--min-p",
+        "0",
+        "--parallel",
+        "1"
+      ],
+      "min_vram_gb": 12,
+      "model_ref": "openbmb/MiniCPM5-15B-A2.5B-GGUF",
+      "notes": "MiniCPM5-15B-A2.5B sparse MoE agent/coding model (15B total / 2.5B active, 512k native ctx, Apache 2.0, 2026-11-18). OFFICIAL GGUF Q4_K_M 9.12GB. REQUIRES llama.cpp >= b12847 (model-card minimum; repo pin bumped b12669 -> b12847 2026-12-18 for this arch, other llamacpp recipes not retested on b12847). Serve: --jinja -ngl 99 -fa on --min-p 0 -c 32768 --parallel 1 (llama_args). GREEN on T4 2026-12-18: peak VRAM 9,767/15,360 MiB @32k, decode ~88-91 tok/s, prefill 1,560 tok/s @7k / 983 @30k, tools 11/12 thinking-ON vs 6/12 thinking-off (KEEP THINKING ON for tool use; toggle via chat_template_kwargs.enable_thinking, traces in reasoning_content), forced tool_choice IGNORED both modes (same as Nanbeige/OCC-4B), reasoning 10/10, Chinese 5/5, instruction 3/4, code 4/4 exec-verified, needle 2/2 @7,027/30,018 tokens. First request ~93s warmup. Frozen agent/scorer only - NOT a T4 training base. Wrapper assembled from proven manual route (llm/minicpm5-15b-a25b/setup.sh), not re-run as wrapper. Doc docs/minicpm5-15b-a25b-deep-test.md.",
+      "params_b": 15,
+      "proven_date": "2026-12-18",
+      "proven_t4": true,
+      "quant": "Q4_K_M",
+      "vram_gb": 9.8
     }
   },
   "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
@@ -488,6 +507,32 @@
       "notes": "Ai2 Molmo3-4B spatial VLM (depth/3D grounding/pointing/segmentation, Apache 2.0 weights, 2026-12-03). Batch worker vision/molmo3-4b/molmo_driver.py, NOT a served recipe. BF16 ONLY on T4: FP16 loads and text QA works but every grounding-head call crashes 'value cannot be converted to type c10::Half without overflow'; BF16 passes (T4 has no BF16 tensor cores, decode ~10 tok/s, point/segment query ~4.5-4.9s). transformers>=5.2 (5.24.1 preinstalled), trust_remote_code=True, max_crops=4. GREEN on T4 2026-12-08: 12/13 battery (pointing dist 2.8-45.9/1000, counting 7/7, segmentation masks visually exact, chart QA exact, multi-image correct; only metric depth-at-point FAIL -1.0 unmeasurable on synthetic flat scene), peak VRAM 10,379/15,360 MiB, peak RAM 8.12GB. Specialist sidecar, not a general agent (tool use out of scope per model card). Doc docs/molmo3-4b-deep-test.md.",
       "proven_t4": true,
       "proven_date": "2026-12-08"
+    },
+    "molmoweb2-4b": {
+      "backend": "transformers-native",
+      "model_ref": "allenai/molmoweb2_4B",
+      "params_b": 4.54,
+      "vram_gb": 13.4,
+      "min_vram_gb": 14,
+      "vision": true,
+      "notes": "Ai2 MolmoWeb2-4B visual web agent (Qwen3.5-4B full fine-tune incl. vision encoder, Apache 2.0). Batch worker vision/molmoweb2-4b/gen.py, NOT a served recipe. FP16 transformers 5.8.1 sdpa greedy (unlike Molmo3-4B BF16-only; stock Qwen3.5 arch, FP16 works on sm_75); uninstall flash-linear-attention/causal-conv1d first (torch fallback). System prompt literally 'molmoweb', screenshot 1280x720 + task, computer_use action coords 0-1000, history keeps newest screenshot only. GREEN on T4 2026-12-18: grounding 32/32 parse + 32/32 in-box on synthetic UIs (distractors 2/2, zh instructions 4/4, mean center distance 0.0031), multi-step trace 4/5 (repeat-action loop on unchanged page - add a guard), median 4.8s/action, VRAM 9,053 MiB after load / torch peak alloc 13,396 MiB, practical ctx cap <=16k total input (20k probe hit with allocator OOM retries). Synthetic UIs only - no live-web test; vLLM route untested. Doc docs/molmoweb2-4b-deep-test.md.",
+      "proven_t4": true,
+      "proven_date": "2026-12-18"
+    }
+  },
+  "threed_workers_note": "3D batch workers (not served): file-based jobs on the VM, no HTTP server/tunnel. deploy.py reads only models['models']; this key is documentation.",
+  "threed_workers": {
+    "dust-4b": {
+      "backend": "transformers-native",
+      "model_ref": "Sandflow/dust-research-v1-4b",
+      "params_b": 4.54,
+      "vram_gb": 8.9,
+      "min_vram_gb": 12,
+      "vision": true,
+      "license": "CC BY-NC 4.0 weights - RESEARCH / NON-COMMERCIAL ONLY",
+      "notes": "Sandflow Dust-4B image/text -> editable Sand3D Python program (Qwen3.5-4B fine-tune, arXiv:2612.20963). WARNING: weights CC BY-NC 4.0, research/non-commercial only; Sand3D library Apache 2.0. Batch worker 3d/dust-4b/gen.py + execute.py (sandboxed subprocess, bpy==5.2.5 + sand3d v1.7.0 venv), NOT served. FP16 transformers 5.24.1 sdpa greedy, fixed system prompt + JSON header largest_dimension mm. GREEN on T4 2026-12-18: 9/9 programs ran first-try sandboxed (7 text + sofa photo + quad sheet), largest-dim error 0-0.7% on 5/9, peak VRAM 8,844 MiB, decode 13.1-14.0 tok/s, sofa-class 172-216s/object. Generated code is untrusted - execute.py sandbox only (unshare -n not permitted on Colab). Doc docs/dust-4b-deep-test.md.",
+      "proven_t4": true,
+      "proven_date": "2026-12-18"
     }
   }
 }
