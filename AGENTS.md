@@ -25,6 +25,11 @@ python3 deploy_media.py generate --kind music --model ace-music-flash --caption 
 python3 deploy_media.py status   --session NAME
 python3 deploy_media.py undeploy --session NAME
 
+# Web agent -> one computer_use action from screenshot+task (manual VM-side)
+# write /content/molmoweb2_config.json, upload vision/molmoweb2-4b/gen.py, run it
+# 3D-as-code -> Sand3D program + GLB (manual VM-side; weights CC BY-NC 4.0!)
+# write /content/dust_config.json, upload 3d/dust-4b/{gen,execute}.py, run gen then execute
+
 # Decision -> predicate/choice/score probabilities (manual VM-side, no deploy wiring)
 # upload decision/aixdecision-4b/{setup,serve,gen}.py to the VM, exec_detach each:
 python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.py
@@ -105,6 +110,7 @@ LLM details below.
 | radar-32b-q3 | mradermacher/RaDaR-32B-GGUF RaDaR-32B.Q3_K_S.gguf (13.40 GiB) | GREEN 2026-12-10 — RaDaR 32B rare-disease reasoning LLM (sczzz/RaDaR-32B, Apache-2.0, R1-Distill-Qwen-32B init; BF16 ~65.5GB does not fit T4, community static GGUF, no i1 repo). llama.cpp b12669 `-c 8192` + q8_0 KV cache via new recipe `llama_args` driver field (load-bearing at this size). VRAM 14,855/15,360 MiB (505 MiB headroom — single slot, do not raise ctx/parallel; Q2_K 11.47 GiB fallback), decode 5.8 tok/s. Synthetic vignettes, no system prompt: battery #1 Wilson/Fabry/AIP rank-1; battery #2 (2026-12-10/11) VEXAS/anti-NMDA-R/POEMS/Chinese Erdheim-Chester/paediatric HLH rank-1, common-disease negative controls calibrate (no rare-disease forcing), but dominant failure is reasoning-loop truncation (3/11 no final list; temp 0 worsens it, incomplete-data probe overconfident with zero hedging); battery #3 (2026-12-11, n=1/cell) anti-loop sampling + top-5 prompt is the working fix (IDA loop 8-gram x43→x3, combo Wilson/VEXAS/trimmed-Fabry rank-1; long history NOT fixed by any serving knob — trim prompt ≤~2k tok). **Recommended request config is machine-readable in the recipe's `recommended_request` field** (top-5 template, temp 0.6/top_p 0.95, repeat_penalty 1.1 + DRY combo, max_tokens 6144; informational — deploy.py smoke test does not apply it). Traces 3.5k–5.4k tok (~10–15 min/case — batch tool, not interactive). **Q3_K_S is far below the trial BF16 — degraded accuracy expected.** Tunnel 403/429 from agent VM egress, unverified from residential. Harnesses in [llm/radar-32b/](llm/radar-32b/). See [docs/radar-32b-deep-test.md](docs/radar-32b-deep-test.md) |
 | nanbeige43-3b-q8 | Nanbeige/Nanbeige4.3-3B-GGUF Nanbeige4.3-3B-Q8_0.gguf | GREEN 2026-12-12 — looped-transformer agent model (3B non-embedding/4.17B total, Apache 2.0), official GGUF 4.43GB, llama.cpp b12669 `-c 32768` + q8_0 KV via `llama_args` (load-bearing: looped KV 176 KiB/token f16). Peak VRAM 7,053/15,360 MiB, decode 29.2 tok/s; tools 5/6 (forced `tool_choice` IGNORED), reasoning 8/8, needle 2/2 @6.4k/18.9k, ZH 3/3, code 2/2. Empty `<think></think>` prefix in content when thinking off — strip before strict JSON parsing. See [docs/nanbeige43-3b-deep-test.md](docs/nanbeige43-3b-deep-test.md) |
 | zaya15-8b-q4 | prithivMLmods/ZAYA1.5-8B-Diffusion-GGUF Zyphra-ZAYA1.5-8B-Diffusion.Q4_K_M.gguf | GREEN 2026-12-12 (tool parsing PARTIAL) — Zyphra 8.8B MoE/1.3B active + diffusion draft heads (Apache 2.0), community GGUF 5.61GB, stock llama.cpp b12669 `-c 16384`, autoregressive only (diffusion speedup needs Zyphra vLLM images). Peak VRAM 6,225/15,360 MiB, decode ~73 tok/s, reasoning 7/8, needle @10.6k PASS, ZH 3/3. **WARNING: tools 1/4 parsed** — `<zyphra_tool_call>` variants leak as raw text through the jinja parser; do NOT use for agent tool loops. See [docs/zaya15-8b-diffusion-deep-test.md](docs/zaya15-8b-diffusion-deep-test.md) |
+| minicpm5-15b-a25b-q4 | openbmb/MiniCPM5-15B-A2.5B-GGUF MiniCPM5-15B-A2.5B-Q4_K_M.gguf | GREEN 2026-12-18 — sparse MoE agent/coding (15B total/2.5B active, Apache 2.0), official GGUF 9.12GB, llama.cpp **b12847** `-c 32768 --min-p 0` (pin bumped b12669→b12847 for this arch; other llamacpp recipes not retested on b12847). Peak VRAM 9,767/15,360 MiB @32k, decode ~88–91 tok/s; tools **11/12 thinking-ON vs 6/12 off** (keep thinking on for tool use), forced `tool_choice` IGNORED, reasoning 10/10, ZH 5/5, code 4/4, needle 2/2 @7k/30k. Frozen agent/scorer only, not a training base. Wrapper from proven manual route, not re-run as wrapper. See [docs/minicpm5-15b-a25b-deep-test.md](docs/minicpm5-15b-a25b-deep-test.md) |
 | nemotron-3.5-bolt-e4b-q4 | nemotron-3.5-bolt:e4b-q4_K_M | VM-side GREEN 2026-10-25, tunnel RED — NVIDIA Bolt E4B (Gemma 4 E4B base, 8B/4B eff, 7.9GB Ollama build, ctx8192 variant, VRAM 7,861/15,360 MiB, "What is 2+2?" → "The answer is four."). **Requires Ollama ≥0.40.10** (driver bumped 0.35.1→0.40.11; 0.35.1 fails the pull with HTTP 412). Two fresh trycloudflare subdomains both returned Cloudflare 403 "Your request was blocked" from this VM's egress while the tunnel process was healthy — so this recipe is NOT marked `proven_t4` until a tunnel smoke test passes; if you see the same 403, test the URL from a non-datacenter network before blaming the model. |
 
 ## Proven on T4 — media + vision batches (live-tested 2026-12-08, 2026-12-12)
@@ -115,6 +121,8 @@ LLM details below.
 | lfm3-audio | LFM3-Audio-2B FP16 transformers trust_remote_code: TTS/ASR/speech-to-speech/interleaved/tool-call | GREEN: load 57.5 s incl. download, peak VRAM 3,990 MiB, TTS RTF ~0.92, ASR RTF 0.185, S2S QA 10/10, tool call exact (native XML). deploy_media wires TTS only (--text1/--text2/--style); ASR/S2S/interleaved via manual gen_config `mode`. RTF ~0.9–1.1 = no streaming headroom; currency normalization weak; Chinese TTS imperfect. See [docs/lfm3-audio-2b-deep-test.md](docs/lfm3-audio-2b-deep-test.md) |
 | molmo3-4b | Ai2 Molmo3-4B spatial VLM batch worker (pointing/counting/segmentation/depth/chart QA), `vision/molmo3-4b/molmo_driver.py`, not served | GREEN **BF16 only**: 12/13 (pointing dist 2.8–45.9/1000, counting 7/7, masks exact, chart exact; metric depth −1.0 unmeasurable on synthetic scene), peak VRAM 10,379 MiB. **FP16 breaks grounding heads** (`c10::Half` overflow) though text QA works — never load FP16 on T4. Decode ~10 tok/s (no BF16 tensor cores). See [vision/molmo3-4b/README.md](vision/molmo3-4b/README.md), [docs/molmo3-4b-deep-test.md](docs/molmo3-4b-deep-test.md) |
 
+| molmoweb2-4b | Ai2 MolmoWeb2-4B visual web agent batch worker (screenshot+task → computer_use action), `vision/molmoweb2-4b/gen.py`, not served | GREEN 2026-12-18 FP16 transformers 5.8.1 (stock Qwen3.5 arch — unlike Molmo3 BF16-only): grounding 32/32 in-box synthetic UIs, trace 4/5 (repeat-action loop on unchanged page), median 4.8s/action, VRAM 9,053 MiB load / 13,396 peak alloc, ctx cap ≤16k input. No live-web test. See [vision/molmoweb2-4b/README.md](vision/molmoweb2-4b/README.md), [docs/molmoweb2-4b-deep-test.md](docs/molmoweb2-4b-deep-test.md) |
+| dust-4b | Sandflow Dust-4B text/photo → editable Sand3D Python → GLB, `3d/dust-4b/{gen,execute}.py`, not served. **Weights CC BY-NC 4.0 — research/non-commercial only** | GREEN 2026-12-18 FP16 transformers 5.24.1: 9/9 programs ran first-try sandboxed, largest-dim error 0–0.7% on 5/9, peak VRAM 8,844 MiB, 13.1–14.0 tok/s, sofa-class 172–216s. Generated code untrusted — execute.py sandbox only. See [3d/dust-4b/README.md](3d/dust-4b/README.md), [docs/dust-4b-deep-test.md](docs/dust-4b-deep-test.md) |
 | ideogram46 | Ideogram 4.6 Dev t2i/edit, ComfyUI master + molbal GGUF fork, Q4_K_M transformer + INT8 Qwen3-VL-8B encoder (ungated mirrors) | GREEN 2026-12-12: 1024×1024, 12 steps, no CFG, 410 s/image, peak VRAM 14,695 MiB, RAM 11.25GB (near cgroup). Typography 10/10, JSON layout 10/10, edit 9/10, counting 8/10, **CJK text total failure 4/10** (FLUX 3 exact). Prompt must be hand-written JSON structured caption (magic-prompt LoRA gated); edit NOT wired into deploy_media.py (manual gen_config `edit_image`). Non-commercial licence (<US$1M revenue). See [docs/ideogram46-deep-test.md](docs/ideogram46-deep-test.md) |
 | ace-music-flash | ACE Music v1 Flash full-song caption+lyrics (source install uv pytorch+vllm, lm-int8 + DiT + decoder) | GREEN 2026-12-13: full 239s Cantonese song x2 seeds 9/10, EN/Mandarin/instrumental/style 8-9/10, peak VRAM 13,387 MiB, 48kHz stereo. **Stock code fails on T4** — lm.py hardcodes vLLM bfloat16 (cc7.5 rejects); setup.py patches to float16 idempotently. RTF ~1.8 gen-only / ~2.8 wall; float peaks >1.0, gen.py peak-normalizes. ACE community licence (>US$500k revenue separate licence). See [docs/ace-music-v1-flash-deep-test.md](docs/ace-music-v1-flash-deep-test.md) |
 | longcat-audiodit2 | Meituan LongCat-AudioDiT2-NAR-3.5B dmdr diffusion TTS + voice cloning, BF16 + half VAE, transformers 4.57.3 | GREEN 2026-12-12: peak VRAM 8,214 MiB, warm RTF 0.07–0.19 (6–10× faster than LFM3), clone EN/ZH transcripts exact, ZH TTS 8/10, **EN normalization 3/10** (no text normalization — spell numbers out). MIT licence. **transformers pin <5 load-bearing** (5.24.1 → NaN/noise); FP32 load OOMs T4. deploy_media wires TTS + cloning (--audio-file + --caption). See [docs/longcat-audiodit2-deep-test.md](docs/longcat-audiodit2-deep-test.md) |
@@ -124,12 +132,6 @@ LLM details below.
 | Recipe | What it does | Result |
 |---|---|---|
 | aixdecision-4b | aiXcoder aiXdecision-261115 (4B, Apache-2.0) predicate/choice/score decisions with calibrated probabilities, repo PyTorch backend `POST /v1/decisions`, manual VM-side scripts in [decision/aixdecision-4b/](decision/aixdecision-4b/) (not wired into deploy.py — not an OpenAI-chat API) | GREEN 2026-12-15 free T4: predicate+choice 62/62, ECE ~2.4–4.6%, mean latency 0.248s, VRAM 9,081 MiB loaded / 13,551 long-ctx. **Score-type weak** (65% SWE / 37.5% general exact, 92.9% within-1, ~0.5 level conservative — recalibrate per task); **abstention poor** (no-evidence p=0.64–0.79 optimistic). T4 fixes load-bearing: FP16 patch, transformers==5.8.1 pin, flash-linear-attention uninstalled (fla kernel 96KB shared > T4 64KB; torch fallback, needle OK to 18.3k but ~4k/~32k geometries 503 OOM). See [docs/aixdecision-4b-deep-test.md](docs/aixdecision-4b-deep-test.md) |
-
-## Proven on T4 — vision encoder (live-tested 2026-12-15)
-
-| Recipe | What it does | Result |
-|---|---|---|
-| vjepa2-1-vitg | Meta V-JEPA 2.1 ViT-g/16 384 (1.013B encoder, MIT) dense + pooled video embeddings, manual VM-side scripts in [vision/vjepa2-1-vitg/](vision/vjepa2-1-vitg/) (not wired into deploy.py — embedding worker, not chat) | GREEN 2026-12-15 free T4: UCF101 10-class×25 group-split probe 100%, kNN-1 LOO 99.2%, 16f/384px 1.12 s/clip FP16 peak 2,211 MiB (64f 9.32 s, 2,985 MiB), deterministic. Pooled embedding order-insensitive (shuffle cos 0.970; token-level 0.718) — attentive pooling for temporal tasks. **2.0 ViT-L (HF, 256px) matched/beat it on pooled classification at 0.20 s/clip**; 2.1's case is dense features. Load fixes load-bearing: upstream torch.hub base URL is localhost:8300 (broken), mmap-extract target_encoder from 16.88GB checkpoint, chunk fp32 tensors (RAM OOM). See [docs/vjepa2-1-vitg-deep-test.md](docs/vjepa2-1-vitg-deep-test.md) |
 
 ## OCR workers (batch, not served)
 
@@ -270,6 +272,13 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     at `/content/ollama-dist/bin/ollama` (`which ollama` returns nothing) —
     use the full path or `export PATH=/content/ollama-dist/bin:$PATH` in
     hand-rolled console commands (driver itself always uses the full path).
+19. **MiniCPM5 needs llama.cpp ≥ b12847 + thinking ON (2026-12-18).**
+    The model-card minimum build is b12847 (repo pin bumped from
+    b12669; pin build-tag release assets — "latest" may carry none).
+    Tool calling collapses with thinking off (6/12, zero-call refusals)
+    vs 11/12 on; toggle is `chat_template_kwargs.enable_thinking`,
+    traces land in `reasoning_content`. Forced `tool_choice` is
+    ignored in both modes (same as Nanbeige/OCC-4B).
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
@@ -353,21 +362,6 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     int16/mp3 conversion, and budget RTF ~1.8 gen-only / ~2.8 wall
     (per-invocation load, first job +compile ~10 min).
 
-17. **V-JEPA 2.1 torch.hub broken + 16.88GB checkpoint (2026-12-15).**
-    `facebookresearch/vjepa2` @204698b ships
-    `VJEPA_BASE_URL = "http://localhost:8300"` in
-    `src/hub/backbones.py` (real dl.fbaipublicfiles.com line commented
-    out) — `torch.hub.load` downloads from localhost and fails. Clone
-    for code, wget the checkpoint directly, and mmap-extract
-    `target_encoder` only (file also holds encoder+predictor+optimizer;
-    whole-file load OOM-kills the 12GB RAM cgroup). Same RAM class:
-    lists of fp32 [3,16,384,384] clip tensors (28MB each) silently
-    OOM-killed a 250-clip run — uint8 cache + chunked conversion.
-    Stock SDPA mem-efficient DOES run on sm_75 here (torch 2.14,
-    head_dim 64, 18,432 tokens peak 2,985 MiB) — pitfall 12's
-    no-kernel finding is shape/dtype-dependent, measure per model.
-    Recipe: `vision/vjepa2-1-vitg/`.
-
 ## Supervisor (surviving longer than one session)
 
 Free Colab sessions are reclaimed server-side; nothing here prevents
@@ -431,4 +425,3 @@ model in ~40s); foreground `colab.py exec` also hung on that step while
 Always `undeploy` when done: kills server/tunnel procs, then `stop`
 halts compute-unit billing immediately. Never leave sessions running —
 free-tier quota is per-day and shared across the account.
-
