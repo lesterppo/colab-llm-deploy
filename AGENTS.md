@@ -32,6 +32,15 @@ python3 deploy_media.py undeploy --session NAME
 # Document parse -> DocLang + Markdown (manual VM-side; FP32/BF16 only, FP16 overflows!)
 # upload page PNGs (144 DPI) + ocr/granite-docling-v2-2b/gen.py, run it, poll /content/docling_status.json
 
+# Cantonese ASR -> Traditional text (manual VM-side; NO language= arg, VAD-gate silence)
+# write /content/buzzasr_config.json, upload asr/buzzasr-cantonese/gen.py + WAVs, run it
+# Embeddings -> npz + cosine sidecar (manual VM-side; query:/passage: prompts MANDATORY)
+# write /content/konan_config.json, upload embedding/konan-embedding-21/gen.py, run it
+# Swarm math -> board vote JSON (manual VM-side; 4 slots, truncation-prone)
+# write /content/smolswarm_config.json, upload swarm/smolswarm-9b/{gen,board_harness}.py, run gen.py
+# Posed views -> 3D Gaussians + PLY (manual VM-side; fp16patch, first render JIT ~12 min)
+# write /content/geogsplat_config.json, upload 3d/geogsplat/gen.py + pytorch3d_stub/, run gen.py
+
 # Decision -> predicate/choice/score probabilities (manual VM-side, no deploy wiring)
 # upload decision/aixdecision-4b/{setup,serve,gen}.py to the VM, exec_detach each:
 python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.py
@@ -48,7 +57,11 @@ python3 3d/hunyuan3d-2mv/deploy_hunyuan3d_mv.py --front front.png --back back.pn
 
 `deploy.py --model auto` detects GPU VRAM via nvidia-smi and picks the
 largest fitting recipe. `deploy_media.py --model` picks the pipeline:
-`flux2-klein | flux3-klein | ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
+`flux2-klein | flux3-klein | buzzasr-cantonese | BuzzASR/cantonese Cantonese ASR batch worker, `asr/buzzasr-cantonese/gen.py`, not served | GREEN 2026-12-19 FP16 transformers 5.24.1 Whisper: peak VRAM 3.13 GiB, RTF 0.174, Yue TTS CER 8.0% (n=19), FLEURS yue n=15 CER 13.0% (vendor 21.29% different subset), Traditional output, no punctuation. **No `language=` arg — prompt baked in** (pitfall 25); code-mixed weak 22.4%, silence single-char hallucination (VAD-gate). MIT. See [asr/buzzasr-cantonese/README.md](asr/buzzasr-cantonese/README.md), [docs/buzzasr-cantonese-deep-test.md](docs/buzzasr-cantonese-deep-test.md) |
+| konan-embedding-21 | konantech/Konan-Embedding-21@d4985ca text+page-image embedding batch worker, `embedding/konan-embedding-21/gen.py`, not served | GREEN 2026-12-19 FP16+SDPA sentence-transformers 5.7.0/transformers 5.24.1: peak VRAM 3,745 MiB, own 36-pair EN/繁中 corpus R@1 1.000 all text directions, page/table images mostly 1.000, 256-d truncation lossless. **Prompts `query:`/`passage:` MANDATORY** (no-prompt cross-lingual R@1 0.111); FP16 NaN ≥6k tokens — chunk ≤4-5k (pitfall 26). Hard negatives weak 0.67-0.75. Apache-2.0. See [embedding/konan-embedding-21/README.md](embedding/konan-embedding-21/README.md), [docs/konan-embedding-21-deep-test.md](docs/konan-embedding-21-deep-test.md) |
+| smolswarm-9b-q8 | HuggingFaceSwarms/SmolSwarm-9B-GGUF Q8_0 swarm batch worker, `swarm/smolswarm-9b/{gen,board_harness}.py`, not served | GREEN 2026-12-19 llama.cpp b12847 `-ngl99 -c65536 -np4` q8 KV, vendor sampling T1.0/top-p1.0/top-k40: VRAM 9,819 MiB, solo 10/16 vs swarm 11/16 own AIME-style, 5.58x tokens, revision round added nothing (R1 vote already 11/16). **Verbosity truncation dominant, 55/144 capped** (pitfall 27). Apache-2.0. See [swarm/smolswarm-9b/README.md](swarm/smolswarm-9b/README.md), [docs/smolswarm-9b-deep-test.md](docs/smolswarm-9b-deep-test.md) |
+| geogsplat | Comedy/GeoGSplat posed-views → 65,536 Gaussians + PLY batch worker, `3d/geogsplat/gen.py` + `pytorch3d_stub/`, not served | GREEN 2026-12-19: bundled input-view PSNR 16.8-32.5, shuffled poses 27.07→14.20 dB, PLY 65,536 verts valid. **BF16 default OOMs T4 — fp16 autocast patch 3.41 s/2.70 GiB recommended** (fp32 9.5 s/3.38 GiB); PyTorch3D replaced by pure-torch knn stub; gsplat 1.5.3 JIT sm_75 692.7 s first render (pitfall 28). Apache-2.0. See [3d/geogsplat/README.md](3d/geogsplat/README.md), [docs/geogsplat-deep-test.md](docs/geogsplat-deep-test.md) |
+| ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
 minimax-h3 | wan22-5b | chatterbox | lfm3-audio | longcat-audiodit2 | yue2 |
 minimax-music3 | ace-music-flash | whisper`; prompts, sizes, lyrics, and TTS text go
 through `/content/gen_config.json` so gen scripts never guess.
@@ -320,6 +333,38 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     RAM-OOMs). Vendor SAM attention materializes 12 GiB attn_bias at
     2048px: chunked query-row monkeypatch required. All in
     `svg/unlimited-svg/gen.py` — do not remove.
+
+25. **BuzzASR prompt baked in (2026-12-19).** Do not pass
+    `language=`/`task=`/`forced_decoder_ids` — the Cantonese prompt is in
+    the generation config and plain `generate(feats)` (FP16,
+    transformers 5.24.1) is the proven route. Output Traditional, no
+    punctuation; silence/near-silence hallucinates a single char, so
+    VAD-gate upstream; code-mixed Cantonese/English CER 22.4% is the
+    weak spot. `asr/buzzasr-cantonese/gen.py`.
+26. **Konan-Embedding-21 prompts + FP16 NaN (2026-12-19).** Queries
+    MUST encode `prompt_name="query"` (`query: `), documents
+    `prompt_name="document"` (`passage: `), images no prompt —
+    no-prompt cross-lingual R@1 collapses 1.000 → 0.111. FP16+SDPA
+    NaNs at ≥6k tokens (finite 5k); chunk ≤4-5k tokens, FP32 8k works
+    at 13,166 MiB peak, BF16 8k OOMs. 256-d truncation lossless on the
+    test corpus. `embedding/konan-embedding-21/gen.py` hard-fails
+    >5000-token docs.
+27. **SmolSwarm-9B truncation/budget (2026-12-19).** Verbosity, not
+    reasoning, is the dominant failure: 55/144 calls hit the cap
+    (1024 solo/R1, 384 revision), 49 unparseable, even with 120/60-word
+    prompt caps (load-bearing — do not drop). Vendor sampling
+    T1.0/top-p1.0/top-k40, `-np 4 -c 65536` q8 KV, 9,819 MiB. Board
+    revision round added nothing over R1 majority vote (11/16 both,
+    agents 40/64 → 38/64) at 5.58x solo tokens — spend budget on more
+    R1 samples / larger caps first. `swarm/smolswarm-9b/board_harness.py`.
+28. **GeoGSplat BF16 OOM + JIT + knn stub (2026-12-19).** Vendor BF16
+    default OOMs the T4 (SDPA math path, sm_75); use fp32 Predictor +
+    `autocast(float16)` patch (3.41 s/scene, 2.70 GiB, PSNR ~fp32) or
+    plain fp32 (9.5 s, 3.38 GiB). Do not build PyTorch3D — sole use is
+    `knn_points`, replaced by the exact pure-torch stub in
+    `3d/geogsplat/pytorch3d_stub/`. gsplat==1.5.3 JIT-compiles sm_75 on
+    first render: 692.7 s incl. first render, cached per VM — budget
+    ~12 min and expect a redo if the session is reclaimed mid-JIT.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
