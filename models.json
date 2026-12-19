@@ -556,6 +556,18 @@
    "notes": "Sandflow Dust-4B image/text -> editable Sand3D Python program (Qwen3.5-4B fine-tune, arXiv:2612.20963). WARNING: weights CC BY-NC 4.0, research/non-commercial only; Sand3D library Apache 2.0. Batch worker 3d/dust-4b/gen.py + execute.py (sandboxed subprocess, bpy==5.2.5 + sand3d v1.7.0 venv), NOT served. FP16 transformers 5.24.1 sdpa greedy, fixed system prompt + JSON header largest_dimension mm. GREEN on T4 2026-12-18: 9/9 programs ran first-try sandboxed (7 text + sofa photo + quad sheet), largest-dim error 0-0.7% on 5/9, peak VRAM 8,844 MiB, decode 13.1-14.0 tok/s, sofa-class 172-216s/object. Generated code is untrusted - execute.py sandbox only (unshare -n not permitted on Colab). Doc docs/dust-4b-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-18"
+  },
+  "geogsplat": {
+   "backend": "pytorch-custom",
+   "model_ref": "Comedy/GeoGSplat",
+   "params_b": null,
+   "vram_gb": 2.7,
+   "min_vram_gb": 4,
+   "vision": true,
+   "license": "Apache-2.0",
+   "notes": "Posed views -> 3D Gaussians batch worker 3d/geogsplat/gen.py + pytorch3d_stub/, NOT served. Apache-2.0, arXiv:2610.36760, code comedy0913/GeoGSplat@dee6bca. CRITICAL: vendor BF16 default OOMs T4; use fp16 autocast patch (fp32 Predictor + autocast(float16)): 3.41s/scene, 2.70GiB, PSNR ~fp32 (fp32 9.5s/3.38GiB). PyTorch3D not built - knn_points replaced by exact pure-torch stub. gsplat==1.5.3 wheel JIT sm_75 on first render 692.7s incl first render, cached per VM. GREEN T4 2026-12-19: bundled input-view PSNR 16.8-32.5, shuffled poses 27.07->14.20dB, PLY 65536 verts/59 props valid. Doc docs/geogsplat-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-19"
   }
  },
  "forecast_workers_note": "Batch forecasting workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",
@@ -599,6 +611,53 @@
    "notes": "Image->editable SVG batch worker svg/unlimited-svg/gen.py, NOT served. MIT, arXiv:2612.24780, 3.3B MoE. transformers==4.46.3, BF16-emulated eager (FP16 masked_scatter_ dies, sdpa unsupported), safetensors header stream-rewrite + streamed CUDA load, chunked SAM attention patch - all load-bearing, in gen.py. GREEN T4 2026-12-18: valid XML 7/7, raster embed 0/7, SSIM 0.79-0.99, chart/diagram/zh text exact, peak VRAM 8879MiB, 20-83s/image. Doc docs/unlimited-svg-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-18"
+  }
+ },
+ "asr_workers_note": "Batch ASR workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",
+ "asr_workers": {
+  "buzzasr-cantonese": {
+   "backend": "transformers-native",
+   "model_ref": "BuzzASR/cantonese",
+   "params_b": null,
+   "vram_gb": 3.2,
+   "min_vram_gb": 4,
+   "vision": false,
+   "license": "MIT",
+   "notes": "Cantonese ASR batch worker asr/buzzasr-cantonese/gen.py, NOT served. MIT, transformers==5.24.1 Whisper FP16. CRITICAL: no language=/task= args - Cantonese prompt baked into generation config, plain generate(feats). Traditional output, no punctuation; silence hallucinates single char (VAD-gate upstream); code-mixed weak. GREEN T4 2026-12-19: peak VRAM 3.13GiB, RTF 0.174, Yue TTS CER 8.0% (n=19), FLEURS yue_hant_hk CER 13.0% (n=15; vendor 21.29% different subset). Doc docs/buzzasr-cantonese-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-19"
+  }
+ },
+ "embedding_workers_note": "Batch embedding workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",
+ "embedding_workers": {
+  "konan-embedding-21": {
+   "backend": "sentence-transformers",
+   "model_ref": "konantech/Konan-Embedding-21@d4985ca",
+   "params_b": null,
+   "vram_gb": 3.7,
+   "min_vram_gb": 6,
+   "ctx": 8192,
+   "vision": true,
+   "license": "Apache-2.0",
+   "notes": "Multimodal (text+page-image) embedding batch worker embedding/konan-embedding-21/gen.py, NOT served. Apache-2.0, sentence-transformers==5.7.0/transformers==5.24.1 FP16+SDPA, dim 2048, max_seq_length 8192. CRITICAL: prompts mandatory (query:/passage: via prompt_name query/document; no-prompt cross-lingual R@1 0.111 vs 1.000); FP16 NaN >=6k tokens - chunk <=4-5k (FP32 8k peak 13166MiB). 256-d truncation lossless on test corpus; hard negatives weak (pairwise 0.67-0.75). GREEN T4 2026-12-19: peak VRAM 3745MiB, own 36-pair EN/TC corpus R@1 1.000 all text directions. Doc docs/konan-embedding-21-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-19"
+  }
+ },
+ "swarm_workers_note": "Batch swarm workers (NOT served via deploy.py; multi-slot board protocol does not fit single-slot catalog serving); manual VM-side gen.py per worker dir.",
+ "swarm_workers": {
+  "smolswarm-9b-q8": {
+   "backend": "llamacpp",
+   "model_ref": "HuggingFaceSwarms/SmolSwarm-9B-GGUF",
+   "params_b": 9,
+   "vram_gb": 9.8,
+   "min_vram_gb": 12,
+   "ctx": 65536,
+   "vision": false,
+   "license": "Apache-2.0",
+   "notes": "Swarm math/reasoning batch worker swarm/smolswarm-9b/gen.py + board_harness.py, NOT served. Apache-2.0, Q8_0 GGUF 9.53GB @610fb7d, llama.cpp b12847 -ngl99 -c65536 -np4 q8_0 KV, vendor sampling T1.0/top-p1.0/top-k40. Board protocol: 4 parallel attempts -> board -> revision -> majority vote. CRITICAL: verbosity truncation dominant (55/144 calls capped at 1024/384); word caps load-bearing. GREEN T4 2026-12-19: VRAM 9819MiB, solo 10/16 vs swarm 11/16 own AIME-style, 5.58x tokens, revision round added nothing (R1 vote already 11/16). Doc docs/smolswarm-9b-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-19"
   }
  }
 }
