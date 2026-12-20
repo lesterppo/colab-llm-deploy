@@ -26,7 +26,7 @@ then gen. Server: `127.0.0.1:18080/completion`, raw `[INST]...[/INST]` prompts.
 |---|---|---|---|---|
 | IQ1_S | 21.5 GB | 26.87 / 27.52 | RED (繁中/code loops) | stable |
 | **IQ2_XXS** | **28.2 GB** | **11.09 / 14.18** | **28/32** | **stable, 0 crashes** |
-| DMix-Q2_K | 30.3 GB | 7.50 / 6.84 | perfect on completed | **crashes 12/32 deterministic — do not use** |
+| DMix-Q2_K | 30.3 GB | 7.50 / 6.84 | perfect on completed | **crashes 12/32 — GFNI SIGILL, see pitfalls** |
 | IQ3_XXS | 40.6 GB | 3.64 / 2.66 | 31/32 | stable, disk-bound |
 
 IQ2_XXS is the sweet spot: uniform quant avoids the DMix mixed-tensor crash,
@@ -41,9 +41,34 @@ cache fraction 32% keeps it off the SSD cliff IQ3 hits (~136 MB/token reads).
 - MTP draft hurts under disk-streaming (measured on IQ3: 1.6–2.1 vs 3.64 tok/s).
 - Cold first run is ~3–5× slower than warm; report medians with warming noted.
 - Port 8080 may be bound on Colab; recipe uses 18080.
+- GFNI SIGILL: prebuilt `libggml-cpu.so` emits GFNI in the IQ2_XS tiled
+  kernel with no runtime guard; Colab Xeons lack GFNI, so GGUFs with IQ2_XS
+  experts (DMix-Q2_K) crash deterministically in server prefill. Uniform
+  IQ2_XXS (this recipe) never hits that kernel. Native-rebuilt
+  `libggml-cpu.so` swap fixes DMix (12/12). Filed: V3sr/chonk.cpp#6.
+- BF16 is a 13× trap on T4 (1.68 vs 22.3 TFLOPS FP16); cast BF16→FP16 in
+  any torch-side work around this recipe.
+
+## Cold start (playbook setup.py, fresh-box re-run 2026-12-20)
+
+setup.py downloads weights via 4 parallel HTTP Range streams (no fsync in
+path) while the chonk tarball downloads/extracts/verifies concurrently;
+SHA256 verify is a hard gate before setup exits. Measured end-to-end on a
+fresh free T4 exactly as documented (setup → serve → gen → bench):
+
+- Weights download **164.6 s at 171 MB/s** (4 streams) vs 275.7 s
+  single-stream baseline (1.67×); chonk prep 102.9 s fully overlapped.
+- SHA256 verify 167.4 s (disk-bound after page-cache eviction; Colab Xeon
+  has no SHA-NI) — now the largest cold-start tax.
+- **Setup total 332.0 s**; serve healthy in 30.2 s; gen correct
+  (玉山 3,952公尺, 14.70 tok/s decode).
+- Bench spot check: short decode median **16.26 tok/s** (6.08→16.26→22.48),
+  long **14.00 tok/s** (7.39→14.00→19.79), long prefill 119 tok/s —
+  in band vs the GREEN baseline above. Battery spot 6: math/EN/needle
+  exact, 繁中 correct inside THINK loop, Cantonese loop, code THINK
+  truncation (known caveats, zero crashes).
 
 Licence: Mistral 5 Ecosystem Open-Weight (modified MIT; MaaS / >$1B revenue
 needs separate agreement). chonk.cpp MIT. Weights SHA256
 `cfb621ba428fe2c7cb8ebe378ad8c11832eaeb579208e3a286180de16060bc2f` (HF LFS-matched).
-Scripts adapted from the proven fresh driver of the GREEN run; wrapper not
-re-run end-to-end on a fresh box.
+Wrapper re-run end-to-end on a fresh box 2026-12-20 (numbers above).
