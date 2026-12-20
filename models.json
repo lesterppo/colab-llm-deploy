@@ -378,6 +378,21 @@
    "proven_t4": true,
    "quant": "Q4_K_M",
    "vram_gb": 9.8
+  },
+  "muse-glimmer-1.5-30b-iq3": {
+   "backend": "llamacpp",
+   "model_ref": "InterpreticAI/Muse-Glimmer-1.5-30B-imatrix-GGUF",
+   "gguf_file": "Muse-Glimmer-1.5-30B-imatrix-IQ3_M.gguf",
+   "quant": "IQ3_M",
+   "params_b": 29.6,
+   "vram_gb": 12.9,
+   "min_vram_gb": 14,
+   "ctx": 8192,
+   "vision": false,
+   "license": "Apache-2.0",
+   "notes": "Agentic/coding LLM, manual VM-side llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (lean llama.cpp build, text-only, no projector). GREEN T4 2026-12-20: peak VRAM 12851MiB, decode 6.42 tok/s, tools 12/12, coding 14/14 exec, 10-step agent task 10/10. CRITICAL max_tokens>=512 or empty content (reasoning budget, pitfall 31). Vision/1M ctx untested. Doc docs/muse-glimmer-1.5-30b-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-20"
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
@@ -658,6 +673,36 @@
    "notes": "Swarm math/reasoning batch worker swarm/smolswarm-9b/gen.py + board_harness.py, NOT served. Apache-2.0, Q8_0 GGUF 9.53GB @610fb7d, llama.cpp b12847 -ngl99 -c65536 -np4 q8_0 KV, vendor sampling T1.0/top-p1.0/top-k40. Board protocol: 4 parallel attempts -> board -> revision -> majority vote. CRITICAL: verbosity truncation dominant (55/144 calls capped at 1024/384); word caps load-bearing. GREEN T4 2026-12-19: VRAM 9819MiB, solo 10/16 vs swarm 11/16 own AIME-style, 5.58x tokens, revision round added nothing (R1 vote already 11/16). Doc docs/smolswarm-9b-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-19"
+  }
+ },
+ "decision_workers_note": "Decision scorers (NOT served via deploy.py; predicate/choice/score probabilities, not OpenAI chat); manual VM-side scripts per worker dir.",
+ "decision_workers": {
+  "nemotron-3.5-decision-8b-q6": {
+   "backend": "llamacpp",
+   "model_ref": "Me-Daniel/Nemotron-3.5-Decision-8B-GGUF",
+   "gguf_file": "Nemotron-3.5-Decision-8B-7.0G-DMix-Q6_K.gguf",
+   "params_b": 8.49,
+   "vram_gb": 9.6,
+   "min_vram_gb": 12,
+   "ctx": 8192,
+   "vision": false,
+   "license": "OpenMDW-1.1",
+   "notes": "Decision worker decision/nemotron-3.5-decision-8b/{setup,serve,gen}.py, POST /v1/systemone, NOT deploy.py. llama.cpp b13335 prebuilt CUDA, -ngl99 -fa on -c/-b/-ub 8192. GREEN T4 2026-12-20: VRAM 9581MiB, p50 0.195s, noul 44/44 choice 47/47, score 61.3% exact ECE 0.297 overconfident (use expected score). aiX90 battery 87.8%. Doc docs/nemotron-3.5-decision-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-20"
+  },
+  "valen-decision-1.5-4b": {
+   "backend": "transformers",
+   "model_ref": "Valen-Team/Valen-Decision-1.5-4B",
+   "params_b": 4.55,
+   "vram_gb": 8.9,
+   "min_vram_gb": 12,
+   "ctx": 16384,
+   "vision": true,
+   "license": "Apache-2.0",
+   "notes": "Multimodal decision+bbox worker decision/valen-decision-1.5-4b/gen.py, NOT deploy.py. trust_remote_code SDPA shared_state, FP16-cast backbone/FP32 heads, flash_attn stub (pitfall 30). GREEN T4 2026-12-20: peak 8945MiB (11432 @16k), 0.105-0.119s/q, 392 graded, bbox IoU 0.81-0.85 hit@0.5 29/29, score 84.4% exact. Doc docs/valen-decision-1.5-4b-deep-test.md.",
+   "proven_t4": true,
+   "proven_date": "2026-12-20"
   }
  }
 }
