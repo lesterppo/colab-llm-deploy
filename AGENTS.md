@@ -47,6 +47,7 @@ python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.p
 # Nemotron Decision GGUF: decision/nemotron-3.5-decision-8b/{setup,serve,gen}.py (same pattern, /v1/systemone :18080)
 # Valen multimodal decision+bbox: decision/valen-decision-1.5-4b/gen.py (batch worker)
 # Agentic LLM 30B IQ3: llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (max_tokens>=512!)
+# 95B MoE IQ2_XXS chonk mmap-streaming: llm/nemochonk-95b-iq2/{setup,serve,gen}.py (raw [INST] only!)
 
 # 3D -> trained splat file (Brush Gaussian splatting, not a served model)
 python3 3d/brush-lighthouse/deploy_brush.py [--session brush-lighthouse] [--steps 30000] [--out DIR]
@@ -65,6 +66,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | smolswarm-9b-q8 | HuggingFaceSwarms/SmolSwarm-9B-GGUF Q8_0 swarm batch worker, `swarm/smolswarm-9b/{gen,board_harness}.py`, not served | GREEN 2026-12-19 llama.cpp b12847 `-ngl99 -c65536 -np4` q8 KV, vendor sampling T1.0/top-p1.0/top-k40: VRAM 9,819 MiB, solo 10/16 vs swarm 11/16 own AIME-style, 5.58x tokens, revision round added nothing (R1 vote already 11/16). **Verbosity truncation dominant, 55/144 capped** (pitfall 27). Apache-2.0. See [swarm/smolswarm-9b/README.md](swarm/smolswarm-9b/README.md), [docs/smolswarm-9b-deep-test.md](docs/smolswarm-9b-deep-test.md) |
 | geogsplat | Comedy/GeoGSplat posed-views → 65,536 Gaussians + PLY batch worker, `3d/geogsplat/gen.py` + `pytorch3d_stub/`, not served | GREEN 2026-12-19: bundled input-view PSNR 16.8-32.5, shuffled poses 27.07→14.20 dB, PLY 65,536 verts valid. **BF16 default OOMs T4 — fp16 autocast patch 3.41 s/2.70 GiB recommended** (fp32 9.5 s/3.38 GiB); PyTorch3D replaced by pure-torch knn stub; gsplat 1.5.3 JIT sm_75 692.7 s first render (pitfall 28). Apache-2.0. See [3d/geogsplat/README.md](3d/geogsplat/README.md), [docs/geogsplat-deep-test.md](docs/geogsplat-deep-test.md) |
 | muse-glimmer-1.5-30b-iq3 | Meta Muse Glimmer 1.5 30B imatrix IQ3_M GGUF agentic LLM, `llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py`, text-only ctx8192 | GREEN 2026-12-20 lean llama.cpp build: VRAM 12,851 MiB, decode 6.42 tok/s, tools 12/12, coding 14/14 exec, 10-step agent task 10/10. **max_tokens>=512 or empty content** (pitfall 31). Apache-2.0. See [llm/muse-glimmer-1.5-30b-iq3/README.md](llm/muse-glimmer-1.5-30b-iq3/README.md), [docs/muse-glimmer-1.5-30b-deep-test.md](docs/muse-glimmer-1.5-30b-deep-test.md) |
+| nemochonk-95b-iq2 | Mistral 5 Nano 95B-A7B IQ2_XXS GGUF via chonk.cpp v1.2.0 mmap expert streaming, `llm/nemochonk-95b-iq2/{setup,serve,gen}.py`, ctx4096 | GREEN 2026-12-20: peak VRAM ~13,511 MiB, decode median 11.09 short / 14.18 long tok/s (warming), battery 28/32 zero crashes. **Raw `[INST]` only, `-lm mmap` mandatory** (pitfall 32). DMix-Q2_K tier crashes deterministically — do not use. Mistral 5 Ecosystem licence. See [llm/nemochonk-95b-iq2/README.md](llm/nemochonk-95b-iq2/README.md) |
 | ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
 minimax-h3 | wan22-5b | chatterbox | lfm3-audio | longcat-audiodit2 | yue2 |
 minimax-music3 | ace-music-flash | whisper`; prompts, sizes, lyrics, and TTS text go
@@ -398,6 +400,15 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     >=512, default 1024. 32k ctx loads but 11k-prompt needle took
     967 s — not a long-context route on T4.
     `llm/muse-glimmer-1.5-30b-iq3/`.
+
+32. **NemoChonk 95B mmap-streaming tiers (2026-12-20).** Uniform
+    IQ2_XXS 28.2GB is the free-T4 sweet spot (14.18 tok/s long,
+    28/32, stable); IQ1_S fast but loops zh/code, IQ3_XXS fluent
+    but disk-bound 2.66 tok/s, DMix-Q2_K crashes deterministically
+    12/32 (mixed IQ2/IQ3 experts). `-cmoe -lm mmap --moe-cache-fit`
+    mandatory, raw `[INST]` only, LD_LIBRARY_PATH needs
+    /usr/lib64-nvidia, MTP draft hurts under disk-streaming, cold
+    run 3-5x slower than warm. `llm/nemochonk-95b-iq2/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
