@@ -1,6 +1,8 @@
 """Smoke gen against serve.py. Raw [INST]...[/INST] format is REQUIRED —
 the GGUF embedded chat template echo-loops. Output is [THINK]...[/THINK]answer;
-budget >=512 tokens or THINK truncation eats the answer."""
+budget >=512 tokens or THINK truncation eats the answer.
+Cold first gen is ~3-5x slower (expert cache + page cache warming);
+repeat the same prompt to see warm decode before judging speed."""
 import json, sys, urllib.request
 
 prompt = sys.argv[1] if len(sys.argv) > 1 else "台灣最高的山是哪一座？海拔大約多少公尺？"
