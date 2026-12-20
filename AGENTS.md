@@ -44,6 +44,9 @@ python3 deploy_media.py undeploy --session NAME
 # Decision -> predicate/choice/score probabilities (manual VM-side, no deploy wiring)
 # upload decision/aixdecision-4b/{setup,serve,gen}.py to the VM, exec_detach each:
 python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.py
+# Nemotron Decision GGUF: decision/nemotron-3.5-decision-8b/{setup,serve,gen}.py (same pattern, /v1/systemone :18080)
+# Valen multimodal decision+bbox: decision/valen-decision-1.5-4b/gen.py (batch worker)
+# Agentic LLM 30B IQ3: llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (max_tokens>=512!)
 
 # 3D -> trained splat file (Brush Gaussian splatting, not a served model)
 python3 3d/brush-lighthouse/deploy_brush.py [--session brush-lighthouse] [--steps 30000] [--out DIR]
@@ -61,6 +64,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | konan-embedding-21 | konantech/Konan-Embedding-21@d4985ca text+page-image embedding batch worker, `embedding/konan-embedding-21/gen.py`, not served | GREEN 2026-12-19 FP16+SDPA sentence-transformers 5.7.0/transformers 5.24.1: peak VRAM 3,745 MiB, own 36-pair EN/繁中 corpus R@1 1.000 all text directions, page/table images mostly 1.000, 256-d truncation lossless. **Prompts `query:`/`passage:` MANDATORY** (no-prompt cross-lingual R@1 0.111); FP16 NaN ≥6k tokens — chunk ≤4-5k (pitfall 26). Hard negatives weak 0.67-0.75. Apache-2.0. See [embedding/konan-embedding-21/README.md](embedding/konan-embedding-21/README.md), [docs/konan-embedding-21-deep-test.md](docs/konan-embedding-21-deep-test.md) |
 | smolswarm-9b-q8 | HuggingFaceSwarms/SmolSwarm-9B-GGUF Q8_0 swarm batch worker, `swarm/smolswarm-9b/{gen,board_harness}.py`, not served | GREEN 2026-12-19 llama.cpp b12847 `-ngl99 -c65536 -np4` q8 KV, vendor sampling T1.0/top-p1.0/top-k40: VRAM 9,819 MiB, solo 10/16 vs swarm 11/16 own AIME-style, 5.58x tokens, revision round added nothing (R1 vote already 11/16). **Verbosity truncation dominant, 55/144 capped** (pitfall 27). Apache-2.0. See [swarm/smolswarm-9b/README.md](swarm/smolswarm-9b/README.md), [docs/smolswarm-9b-deep-test.md](docs/smolswarm-9b-deep-test.md) |
 | geogsplat | Comedy/GeoGSplat posed-views → 65,536 Gaussians + PLY batch worker, `3d/geogsplat/gen.py` + `pytorch3d_stub/`, not served | GREEN 2026-12-19: bundled input-view PSNR 16.8-32.5, shuffled poses 27.07→14.20 dB, PLY 65,536 verts valid. **BF16 default OOMs T4 — fp16 autocast patch 3.41 s/2.70 GiB recommended** (fp32 9.5 s/3.38 GiB); PyTorch3D replaced by pure-torch knn stub; gsplat 1.5.3 JIT sm_75 692.7 s first render (pitfall 28). Apache-2.0. See [3d/geogsplat/README.md](3d/geogsplat/README.md), [docs/geogsplat-deep-test.md](docs/geogsplat-deep-test.md) |
+| muse-glimmer-1.5-30b-iq3 | Meta Muse Glimmer 1.5 30B imatrix IQ3_M GGUF agentic LLM, `llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py`, text-only ctx8192 | GREEN 2026-12-20 lean llama.cpp build: VRAM 12,851 MiB, decode 6.42 tok/s, tools 12/12, coding 14/14 exec, 10-step agent task 10/10. **max_tokens>=512 or empty content** (pitfall 31). Apache-2.0. See [llm/muse-glimmer-1.5-30b-iq3/README.md](llm/muse-glimmer-1.5-30b-iq3/README.md), [docs/muse-glimmer-1.5-30b-deep-test.md](docs/muse-glimmer-1.5-30b-deep-test.md) |
 | ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
 minimax-h3 | wan22-5b | chatterbox | lfm3-audio | longcat-audiodit2 | yue2 |
 minimax-music3 | ace-music-flash | whisper`; prompts, sizes, lyrics, and TTS text go
@@ -146,11 +150,13 @@ LLM details below.
 | ace-music-flash | ACE Music v1 Flash full-song caption+lyrics (source install uv pytorch+vllm, lm-int8 + DiT + decoder) | GREEN 2026-12-13: full 239s Cantonese song x2 seeds 9/10, EN/Mandarin/instrumental/style 8-9/10, peak VRAM 13,387 MiB, 48kHz stereo. **Stock code fails on T4** — lm.py hardcodes vLLM bfloat16 (cc7.5 rejects); setup.py patches to float16 idempotently. RTF ~1.8 gen-only / ~2.8 wall; float peaks >1.0, gen.py peak-normalizes. ACE community licence (>US$500k revenue separate licence). See [docs/ace-music-v1-flash-deep-test.md](docs/ace-music-v1-flash-deep-test.md) |
 | longcat-audiodit2 | Meituan LongCat-AudioDiT2-NAR-3.5B dmdr diffusion TTS + voice cloning, BF16 + half VAE, transformers 4.57.3 | GREEN 2026-12-12: peak VRAM 8,214 MiB, warm RTF 0.07–0.19 (6–10× faster than LFM3), clone EN/ZH transcripts exact, ZH TTS 8/10, **EN normalization 3/10** (no text normalization — spell numbers out). MIT licence. **transformers pin <5 load-bearing** (5.24.1 → NaN/noise); FP32 load OOMs T4. deploy_media wires TTS + cloning (--audio-file + --caption). See [docs/longcat-audiodit2-deep-test.md](docs/longcat-audiodit2-deep-test.md) |
 
-## Proven on T4 — decision (live-tested 2026-12-15)
+## Proven on T4 — decision (live-tested 2026-12-15; Nemotron + Valen added 2026-12-20)
 
 | Recipe | What it does | Result |
 |---|---|---|
 | aixdecision-4b | aiXcoder aiXdecision-261115 (4B, Apache-2.0) predicate/choice/score decisions with calibrated probabilities, repo PyTorch backend `POST /v1/decisions`, manual VM-side scripts in [decision/aixdecision-4b/](decision/aixdecision-4b/) (not wired into deploy.py — not an OpenAI-chat API) | GREEN 2026-12-15 free T4: predicate+choice 62/62, ECE ~2.4–4.6%, mean latency 0.248s, VRAM 9,081 MiB loaded / 13,551 long-ctx. **Score-type weak** (65% SWE / 37.5% general exact, 92.9% within-1, ~0.5 level conservative — recalibrate per task); **abstention poor** (no-evidence p=0.64–0.79 optimistic). T4 fixes load-bearing: FP16 patch, transformers==5.8.1 pin, flash-linear-attention uninstalled (fla kernel 96KB shared > T4 64KB; torch fallback, needle OK to 18.3k but ~4k/~32k geometries 503 OOM). See [docs/aixdecision-4b-deep-test.md](docs/aixdecision-4b-deep-test.md) |
+| nemotron-3.5-decision-8b-q6 | NVIDIA Nemotron 3.5 Decision 8B (8.49B, OpenMDW 1.1) community DMix Q6_K GGUF, llama.cpp `/v1/systemone`, manual scripts in [decision/nemotron-3.5-decision-8b/](decision/nemotron-3.5-decision-8b/) | GREEN 2026-12-20 free T4: noul 44/44, choice 47/47, score 61.3% exact ECE 0.297 overconfident (pitfall 29), p50 0.195s, VRAM 9,581 MiB @8k. aiX90 battery 87.8%. See [docs/nemotron-3.5-decision-deep-test.md](docs/nemotron-3.5-decision-deep-test.md) |
+| valen-decision-1.5-4b | Valen-Decision-1.5-4B (4.55B, Apache-2.0) multimodal decision + bbox grounding, native Transformers, manual worker [decision/valen-decision-1.5-4b/](decision/valen-decision-1.5-4b/) | GREEN 2026-12-20 free T4: 392 graded, bbox IoU 0.81–0.85 hit@0.5 29/29, 0.105–0.119 s/q, VRAM 8,945 MiB. FP16-cast backbone/FP32 heads + flash_attn stub (pitfall 30). See [docs/valen-decision-1.5-4b-deep-test.md](docs/valen-decision-1.5-4b-deep-test.md) |
 
 ## OCR workers (batch, not served)
 
@@ -365,6 +371,33 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     `3d/geogsplat/pytorch3d_stub/`. gsplat==1.5.3 JIT-compiles sm_75 on
     first render: 692.7 s incl. first render, cached per VM — budget
     ~12 min and expect a redo if the session is reclaimed mid-JIT.
+
+29. **Nemotron Decision score overconfidence (2026-12-20).** Community
+    DMix Q6_K GGUF + llama.cpp b13335 prebuilt `/v1/systemone` is the
+    T4 route (official BF16 ~17GB / NVFP4 Blackwell-only do not fit);
+    `-fa on` works on sm_75 here, `-b`/`-ub` must equal `-c` (one
+    prefill pass per read). noul/choice calibrated (ECE 0.004/0.019)
+    but score exact 61.3% with ECE 0.297 at mean conf 0.852 — use
+    expected score/within-1 (96.8%), recalibrate per task.
+    Multi-question shared-state requests: no speedup.
+    `decision/nemotron-3.5-decision-8b/`.
+30. **Valen-Decision FP16-cast + flash_attn stub (2026-12-20).**
+    Modeling code imports flash_attn unconditionally (sm80+); raising
+    stub + SDPA never calls it on T4. Cast ONLY BF16 backbone
+    params/buffers to FP16 — FP32 decision/grounding heads must stay
+    FP32 (whole-model FP16 breaks them); 0.103 vs 0.374 s/q BF16.
+    `execution="shared_state"` required for bbox. Pack questions per
+    state (58/state, 12.82 q/s); conf<0.7 is the review band;
+    small bbox targets IoU 0.696 — crop-zoom re-query.
+    `decision/valen-decision-1.5-4b/gen.py`.
+31. **Muse Glimmer reasoning-token budget (2026-12-20).** IQ3_M 30B
+    lean llama.cpp build (FORCE_CUBLAS, FA/NCCL/graphs off) decodes
+    6.42 tok/s at 12,851 MiB ctx8192 text-only. Reasoning tokens
+    count against max_tokens: 64-token budgets return EMPTY content
+    (looks like needle/determinism failure — it is budget). Budget
+    >=512, default 1024. 32k ctx loads but 11k-prompt needle took
+    967 s — not a long-context route on T4.
+    `llm/muse-glimmer-1.5-30b-iq3/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
