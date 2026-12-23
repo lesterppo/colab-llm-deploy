@@ -48,6 +48,7 @@ python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.p
 # Valen multimodal decision+bbox: decision/valen-decision-1.5-4b/gen.py (batch worker)
 # Agentic LLM 30B IQ3: llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (max_tokens>=512!)
 # 95B MoE IQ2_XXS chonk mmap-streaming: llm/nemochonk-95b-iq2/{setup,serve,gen}.py (raw [INST] only!)
+# Qwen4-35B-A3B Strata Compact: llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py (--family + port 18080!)
 
 # 3D -> trained splat file (Brush Gaussian splatting, not a served model)
 python3 3d/brush-lighthouse/deploy_brush.py [--session brush-lighthouse] [--steps 30000] [--out DIR]
@@ -67,6 +68,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | geogsplat | Comedy/GeoGSplat posed-views → 65,536 Gaussians + PLY batch worker, `3d/geogsplat/gen.py` + `pytorch3d_stub/`, not served | GREEN 2026-12-19: bundled input-view PSNR 16.8-32.5, shuffled poses 27.07→14.20 dB, PLY 65,536 verts valid. **BF16 default OOMs T4 — fp16 autocast patch 3.41 s/2.70 GiB recommended** (fp32 9.5 s/3.38 GiB); PyTorch3D replaced by pure-torch knn stub; gsplat 1.5.3 JIT sm_75 692.7 s first render (pitfall 28). Apache-2.0. See [3d/geogsplat/README.md](3d/geogsplat/README.md), [docs/geogsplat-deep-test.md](docs/geogsplat-deep-test.md) |
 | muse-glimmer-1.5-30b-iq3 | Meta Muse Glimmer 1.5 30B imatrix IQ3_M GGUF agentic LLM, `llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py`, text-only ctx8192 | GREEN 2026-12-20 lean llama.cpp build: VRAM 12,851 MiB, decode 6.42 tok/s, tools 12/12, coding 14/14 exec, 10-step agent task 10/10. **max_tokens>=512 or empty content** (pitfall 31). Apache-2.0. See [llm/muse-glimmer-1.5-30b-iq3/README.md](llm/muse-glimmer-1.5-30b-iq3/README.md), [docs/muse-glimmer-1.5-30b-deep-test.md](docs/muse-glimmer-1.5-30b-deep-test.md) |
 | nemochonk-95b-iq2 | Mistral 5 Nano 95B-A7B IQ2_XXS GGUF via chonk.cpp v1.2.0 mmap expert streaming, `llm/nemochonk-95b-iq2/{setup,serve,gen}.py`, ctx4096 | GREEN 2026-12-20: peak VRAM ~13,511 MiB, decode median 11.09 short / 14.18 long tok/s (warming), battery 28/32 zero crashes. **Raw `[INST]` only, `-lm mmap` mandatory** (pitfall 32). DMix-Q2_K tier crashes deterministically — do not use. Mistral 5 Ecosystem licence. See [llm/nemochonk-95b-iq2/README.md](llm/nemochonk-95b-iq2/README.md) |
+| qwen4-35b-a3b-strata-compact | Qwen4-35B-A3B MoE Strata Compact pack + PLE Q4 table via Strata 0.2.40 q4_lite engine, `llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-23: VRAM 14,137 MiB, decode 27.8 tok/s short / 21.0 @2.8k ctx, battery 46/48 exact-graded, needle exact ~16k, vision CPU 3/3 (slow). **`--family qwen4-35b-a3b` mandatory, port 18080 not 8080, `--ple q4`** (pitfall 33). Apache-2.0 model / MIT engine. See [llm/qwen4-35b-a3b-strata-compact/README.md](llm/qwen4-35b-a3b-strata-compact/README.md) |
 | ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
 minimax-h3 | wan22-5b | chatterbox | lfm3-audio | longcat-audiodit2 | yue2 |
 minimax-music3 | ace-music-flash | whisper`; prompts, sizes, lyrics, and TTS text go
@@ -409,6 +411,22 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     mandatory, raw `[INST]` only, LD_LIBRARY_PATH needs
     /usr/lib64-nvidia, MTP draft hurts under disk-streaming, cold
     run 3-5x slower than warm. `llm/nemochonk-95b-iq2/`.
+
+33. **Strata Qwen4-35B-A3B Compact on Colab (2026-12-23).**
+    `--model Compact` alone resolves to NemoChonk-Nano-95B Compact
+    (38 GB) — `--family qwen4-35b-a3b` is mandatory, verify with
+    `--plan`. Port 8080 is Colab's own node app: launch fails rc 6
+    AFTER the full download+convert (~17 min) — use `--port 18080`.
+    Force `--ple q4` (Q8 PLE table 21.76 GB cannot fit 12 GiB RAM;
+    Q4 works via mmap/direct-IO). Compact v3 file is 15.26 GB, not
+    the card's 11.49 GB; setup converts `.strata` to GGUF + dense.bin,
+    ~32 GB on disk total. Driver 580 picks the cuda13 q4_lite engine
+    even on sm_75. Warm launch ~110 s, VRAM 14,137 MiB, decode
+    27.8 tok/s short. Thinking off at launch or per-request
+    (`enable_thinking`/`reasoning_effort`); `--mtp off` still passes
+    spec-3 to the engine (A/B inconclusive). Vision runs on CPU
+    (`--vision cpu`, 11-23 s/image). Balanced/Ultra/Loop untested.
+    `llm/qwen4-35b-a3b-strata-compact/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
