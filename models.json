@@ -393,6 +393,20 @@
    "notes": "Agentic/coding LLM, manual VM-side llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (lean llama.cpp build, text-only, no projector). GREEN T4 2026-12-20: peak VRAM 12851MiB, decode 6.42 tok/s, tools 12/12, coding 14/14 exec, 10-step agent task 10/10. CRITICAL max_tokens>=512 or empty content (reasoning budget, pitfall 31). Vision/1M ctx untested. Doc docs/muse-glimmer-1.5-30b-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-20"
+  },
+  "qwen4-35b-a3b-strata-compact": {
+   "backend": "strata",
+   "model_ref": "strata-engine/Qwen4-35B-A3B-Strata",
+   "quant": "Compact+PLE-Q4",
+   "params_b": 35,
+   "vram_gb": 14.1,
+   "min_vram_gb": 15,
+   "ctx": 32768,
+   "vision": true,
+   "license": "Apache-2.0",
+   "notes": "Qwen4-35B-A3B MoE (35B/3B active) via Strata 0.2.40 q4_lite cuda13 engine, manual VM-side llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py. GREEN T4 2026-12-23: VRAM 14137MiB, decode 27.8 tok/s short / 21.0 @2.8k ctx, battery 46/48 exact-graded, needle exact ~16k, vision CPU 3/3 slow. CRITICAL --family qwen4-35b-a3b mandatory (--model Compact alone = NemoChonk 95B), port 8080 is Colab's own app (use 18080), force --ple q4 (pitfall 33). Balanced/Ultra/Loop untested.",
+   "proven_t4": true,
+   "proven_date": "2026-12-23"
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
