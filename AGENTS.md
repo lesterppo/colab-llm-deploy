@@ -154,6 +154,8 @@ LLM details below.
 | ace-music-flash | ACE Music v1 Flash full-song caption+lyrics (source install uv pytorch+vllm, lm-int8 + DiT + decoder) | GREEN 2026-12-13: full 239s Cantonese song x2 seeds 9/10, EN/Mandarin/instrumental/style 8-9/10, peak VRAM 13,387 MiB, 48kHz stereo. **Stock code fails on T4** — lm.py hardcodes vLLM bfloat16 (cc7.5 rejects); setup.py patches to float16 idempotently. RTF ~1.8 gen-only / ~2.8 wall; float peaks >1.0, gen.py peak-normalizes. ACE community licence (>US$500k revenue separate licence). See [docs/ace-music-v1-flash-deep-test.md](docs/ace-music-v1-flash-deep-test.md) |
 | longcat-audiodit2 | Meituan LongCat-AudioDiT2-NAR-3.5B dmdr diffusion TTS + voice cloning, BF16 + half VAE, transformers 4.57.3 | GREEN 2026-12-12: peak VRAM 8,214 MiB, warm RTF 0.07–0.19 (6–10× faster than LFM3), clone EN/ZH transcripts exact, ZH TTS 8/10, **EN normalization 3/10** (no text normalization — spell numbers out). MIT licence. **transformers pin <5 load-bearing** (5.24.1 → NaN/noise); FP32 load OOMs T4. deploy_media wires TTS + cloning (--audio-file + --caption). See [docs/longcat-audiodit2-deep-test.md](docs/longcat-audiodit2-deep-test.md) |
 
+| repixel | juansebsol/re-pixel v0.5.0 AI image upscaling/restoration CLI (Rust, Burn/wgpu-Vulkan + Candle CPU), `image/repixel/deploy_repixel.py`, not served | GREEN 2026-12-24 free T4: 8/10 models run (general/art CPU by design; photo DAT2/photo-faster/web-photo/text/faces/compression GPU, peak VRAM 4.0GB, install ~65s/1.1GB); fine-detail/dust/colorize refused on Linux (+12GB<16GB gate), patched HEAD installs fine-detail but tile unfinished in 520s. **Crafted Vulkan ICD must point at libEGL_nvidia.so.0** (pitfall 35). Batch per CLI call (autotune repeats per process). MIT/Apache-2.0 code, per-model licences. See [image/repixel/README.md](image/repixel/README.md) |
+
 ## Proven on T4 — decision (live-tested 2026-12-15; Nemotron + Valen added 2026-12-20)
 
 | Recipe | What it does | Result |
@@ -440,6 +442,21 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     normal page +29..44% (table-heavy profile only). Subscript digits
     systematically become ⊗ (no crop/prompt fix); transformers-direct
     load is broken/EOS-blind. `ocr/oxr-1.0/`.
+
+35. **RePixel on Colab T4 (2026-12-24).** Stock Colab has no Vulkan ICD,
+    so Burn/wgpu sees no GPU. Craft an ICD JSON pointing at
+    `/usr/lib64-nvidia/libEGL_nvidia.so.0` (+ `VK_ICD_FILENAMES`/
+    `VK_DRIVER_FILES`/`LD_LIBRARY_PATH=/usr/lib64-nvidia`).
+    `libGLX_nvidia.so.0` is rejected by the Vulkan loader
+    (`vk_icdGetInstanceProcAddr`) and Burn then silently computes on CPU
+    while `models status` still says "graphics card" — verify with
+    nvidia-smi VRAM/util, never status text (web-photo 128px: 227s CPU
+    fallback vs seconds GPU). General/art are CPU by design; photo/
+    web/text/faces/compression GPU. Fine-detail/dust/colorize refused
+    on Linux upstream and 12GB RAM is under their 16GB gate; a patched
+    HEAD build installs fine-detail (372s) but a 256->1024 tile did not
+    finish in 520s on T4. Autotune repeats every CLI process — batch
+    many images per call. `image/repixel/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
