@@ -168,6 +168,7 @@ LLM details below.
 |---|---|---|
 | unlimited-ocr | baidu/Unlimited-OCR (3B, MIT) | **PARTIAL — single-page GREEN, multi-page RED on T4** (2026-12-01, cyc236es, 4 VMs). Native transformers `UnlimitedOcrForConditionalGeneration` (5.22.1), bf16 + `torch.autocast` (mandatory — see `ocr/README.md` pitfall 1). Load 32–34 s, 6.5GB VRAM; decode 32–37 tok/s, ~25–35 s/dense A4 page. Full 18-page GI paper chunked: mean clean-CER 0.052, word recall 0.971. One-shot multi-page ceiling is **3 pages** (4/5/18 OOM in prefill, VRAM +2.4GB/page); 16:9 slides OOM in gundam at any DPI (base only); output is layout-grounded `region [box]text`, NOT markdown, and the "convert to markdown" prompt is ignored (prompt-invariant across 4 prompts); tables detected + transcribed but flattened (no markdown syntax); silent mid-page omission on abstract pages (EOS before the Results tail, 2/3 title pages). Worker: `ocr/unlimited_ocr_deploy.py` (file-based job queue, no tunnel). Full evidence: [docs/unlimited-ocr-deep-test.md](docs/unlimited-ocr-deep-test.md). Skill: `ocr/SKILL.md`. |
 | granite-docling-v2-2b | ibm-granite/granite-docling-v2-2b (2.68B stored, Apache 2.0) | **GREEN 2026-12-18** (kyu008008) — page image → DocLang (type+bbox+reading order) → Markdown via docling-core, transformers 5.24.1 sdpa greedy `<doclang>`. **FP32/BF16 only: FP16 overflows to "!" garbage on sm_75** (pitfall 20). Peak VRAM 8,988 MiB FP32 (5,498 BF16 emulated), decode 13–21 tok/s; synthetic 8.9–23.9 s/page, real GI paper 39–55 s/page. Table **21/21 cells exact** incl. merged header, zh-en 7/7, two-column order OK, dense small print 4/4, Markdown export 12/12. Weak: LaTeX formula mangling, rare zh char error （鉍→鈹）, rotated pages drop lines. Worker: `ocr/granite-docling-v2-2b/gen.py` (manual VM-side, not wired). Vs unlimited-ocr: Docling = structure/tables/Markdown; Unlimited = raw text recall, flattened tables. See [docs/granite-docling-v2-2b-deep-test.md](docs/granite-docling-v2-2b-deep-test.md) |
+| oxr-1.0 | SoMarkAI/OXR-1.0 (1.379B, custom Apache+terms, USD 2M funding/revenue cap) | **GREEN 2026-12-24** — full pipeline served on free T4: vLLM 0.25.1 FP16 (documented BF16 refused on sm_75) + D-FINE layout GPU + `oxr serve`, CUDA graphs, seqs16, util0.82, port 18080, pipeline max_tokens capped 4096. Page1 1.87 s warm, conc8 6.0 s, 60-row table 33.8 s 60/60, VRAM ~14.1/15.4 GB. Local patches (unit 635/635): contained-duplicate dedupe, glyph repair (H2SO4/H2O/CO2, rest \\square), vertical-CJK column fallback, upside-down retry. Subscript digits are model-side lost (⊗); batched-tokens>=8192 OOM-kills engine; ngram speculative is table-only profile. Recipe: `ocr/oxr-1.0/` (serve_v3.py + battery_v2.py + patches/). |
 
 ## Training-track probes (2026-11-24/25)
 
@@ -427,6 +428,18 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     spec-3 to the engine (A/B inconclusive). Vision runs on CPU
     (`--vision cpu`, 11-23 s/image). Balanced/Ultra/Loop untested.
     `llm/qwen4-35b-a3b-strata-compact/`.
+
+34. **OXR-1.0 on Colab T4 (2026-12-24).** Documented `--dtype bfloat16`
+    is refused by vLLM on sm_75 (needs cc>=8.0) — `--dtype half` matches
+    hosted quality. Port 8080 is Colab's own; use 18080. Pipeline default
+    `max_tokens: 8192` vs `--max-model-len 8192` 400s every recognition
+    call (pipeline code 1137) — cap 4096. CUDA graphs + layout-on-GPU +
+    util 0.82 + seqs 16 is the sweet spot; prefix caching/seqs24 no gain,
+    `--max-num-batched-tokens >=8192` or util 0.86 CUDA-OOM-kills the
+    engine (layout holds 590 MiB). ngram speculative: big table -12..16%,
+    normal page +29..44% (table-heavy profile only). Subscript digits
+    systematically become ⊗ (no crop/prompt fix); transformers-direct
+    load is broken/EOS-blind. `ocr/oxr-1.0/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
