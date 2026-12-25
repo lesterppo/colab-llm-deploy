@@ -103,3 +103,12 @@ Muse drove 13 shuffled blinded cases (eyes/QC/species/motor/anomaly):
 MLP p_closed=0.032 vs alpha ratio highest; cross-check disagreeing tools.
 trycloudflare tunnel blocked by Muse VM egress; tool calls rode the
 Colab console channel (tool.py). brain_agent.py = DeepSeek-planner variant.
+
+## Closed-loop BrainAgent (2026-12-25)
+brain_loop_server.py: QC gate loop + binary-switch BCI loop, Muse drives.
+QC 12 windows: accepted 7/7 good (5 clean + 2 dropout repaired r=0.998),
+0 clean rejected, 0 bad accepted; artifact/noise repairs checked then
+rejected. BCI 10 targets: 10/10 hits, 18 steps, 8 repeat-windows
+(active sensing on MLP/alpha disagreement or cue mismatch; single-shot
+MLP first-window would be 6/10). Caveat: cue target visible to agent,
+repeat-until-match inflates hit rate vs true asynchronous BCI.
