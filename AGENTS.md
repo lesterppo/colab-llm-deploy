@@ -49,6 +49,7 @@ python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.p
 # Agentic LLM 30B IQ3: llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (max_tokens>=512!)
 # 95B MoE IQ2_XXS chonk mmap-streaming: llm/nemochonk-95b-iq2/{setup,serve,gen}.py (raw [INST] only!)
 # Qwen4-35B-A3B Strata Compact: llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py (--family + port 18080!)
+# Neural tokenizer + MCP agent task: neuro/braintoken-human/{run_battery,mcp_task,run_phase2}.py (mcp deps separately!)
 
 # 3D -> trained splat file (Brush Gaussian splatting, not a served model)
 python3 3d/brush-lighthouse/deploy_brush.py [--session brush-lighthouse] [--steps 30000] [--out DIR]
@@ -69,6 +70,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | muse-glimmer-1.5-30b-iq3 | Meta Muse Glimmer 1.5 30B imatrix IQ3_M GGUF agentic LLM, `llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py`, text-only ctx8192 | GREEN 2026-12-20 lean llama.cpp build: VRAM 12,851 MiB, decode 6.42 tok/s, tools 12/12, coding 14/14 exec, 10-step agent task 10/10. **max_tokens>=512 or empty content** (pitfall 31). Apache-2.0. See [llm/muse-glimmer-1.5-30b-iq3/README.md](llm/muse-glimmer-1.5-30b-iq3/README.md), [docs/muse-glimmer-1.5-30b-deep-test.md](docs/muse-glimmer-1.5-30b-deep-test.md) |
 | nemochonk-95b-iq2 | Mistral 5 Nano 95B-A7B IQ2_XXS GGUF via chonk.cpp v1.2.0 mmap expert streaming, `llm/nemochonk-95b-iq2/{setup,serve,gen}.py`, ctx4096 | GREEN 2026-12-20: peak VRAM ~13,511 MiB, decode median 11.09 short / 14.18 long tok/s (warming), battery 28/32 zero crashes. **Raw `[INST]` only, `-lm mmap` mandatory** (pitfall 32). DMix-Q2_K tier crashes deterministically — do not use. Mistral 5 Ecosystem licence. See [llm/nemochonk-95b-iq2/README.md](llm/nemochonk-95b-iq2/README.md) |
 | qwen4-35b-a3b-strata-compact | Qwen4-35B-A3B MoE Strata Compact pack + PLE Q4 table via Strata 0.2.40 q4_lite engine, `llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-23: VRAM 14,137 MiB, decode 27.8 tok/s short / 21.0 @2.8k ctx, battery 46/48 exact-graded, needle exact ~16k, vision CPU 3/3 (slow). **`--family qwen4-35b-a3b` mandatory, port 18080 not 8080, `--ple q4`** (pitfall 33). Apache-2.0 model / MIT engine. See [llm/qwen4-35b-a3b-strata-compact/README.md](llm/qwen4-35b-a3b-strata-compact/README.md) |
+| braintoken-human | BAAI BrainToken human 785M neural tokenizer (EEG/iEEG/MEG/fNIRS/fMRI -> 8x4096 codebook tokens) + Brainmu-MCP 17-tool agent server, `neuro/braintoken-human/{run_battery,mcp_task,run_phase2}.py`, manual VM-side | GREEN 2026-12-25: peak VRAM 8.68 GiB FP32+autocast, motor EEG recon r=0.9922 median channel, compression 21.3x vs float32 (vendor 115:1 not EEG), MEG r=0.782, fNIRS r=0.927, eyes open/closed unseen subjects 67.2% = raw alpha baseline, MCP encode IDs match direct exactly + C3 select 10 tokens. **Install mcp==2.3.0 WITH deps separately** (pitfall 36). Apache-2.0. See [neuro/braintoken-human/README.md](neuro/braintoken-human/README.md) |
 | ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
 minimax-h3 | wan22-5b | chatterbox | lfm3-audio | longcat-audiodit2 | yue2 |
 minimax-music3 | ace-music-flash | whisper`; prompts, sizes, lyrics, and TTS text go
@@ -457,6 +459,17 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     HEAD build installs fine-detail (372s) but a 256->1024 tile did not
     finish in 520s on T4. Autotune repeats every CLI process — batch
     many images per call. `image/repixel/`.
+
+36. **BrainToken + Brainmu-MCP on Colab T4 (2026-12-25).**
+    `pip install --no-deps <brainmu-mcp> mcp==2.3.0` applies --no-deps
+    to both -> `mcp_types` missing; install mcp separately with deps
+    (lean route: brainmu-mcp --no-deps, no torchvision/timm needed for
+    encode/select/align). FP32 weights + internal autocast, peak
+    8.68 GiB — do not cast FP16 manually. MEG/fNIRS need bt.GroupSignal
+    groups, not plain arrays. Weights layout `<dir>/human/` shared by
+    bt.load and MCP via BRAINMU_WEIGHTS_DIR/BRAINTOKEN_WEIGHTS.
+    Downstream summarize() features underperform (56% vs 67% mean/std
+    = raw alpha, unseen subjects). `neuro/braintoken-human/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
