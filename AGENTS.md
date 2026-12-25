@@ -34,8 +34,12 @@ python3 deploy_media.py undeploy --session NAME
 
 # Cantonese ASR -> Traditional text (manual VM-side; NO language= arg, VAD-gate silence)
 # write /content/buzzasr_config.json, upload asr/buzzasr-cantonese/gen.py + WAVs, run it
+# Multilingual ASR (EN/Mandarin, NOT Cantonese) -> text+timestamps (manual VM-side; transformers>=5.27!)
+# write /content/cohere_transcribe_config.json, upload asr/cohere-transcribe-2/gen.py + WAVs, run it
 # Embeddings -> npz + cosine sidecar (manual VM-side; query:/passage: prompts MANDATORY)
 # write /content/konan_config.json, upload embedding/konan-embedding-21/gen.py, run it
+# Omni embeddings text/image/video/audio -> npz (manual VM-side; audio BF16-only, transformers==5.11.0 exact)
+# write /content/wemm_embed_config.json, upload embedding/wemm-embedding-omni-3b/gen.py, run it
 # Swarm math -> board vote JSON (manual VM-side; 4 slots, truncation-prone)
 # write /content/smolswarm_config.json, upload swarm/smolswarm-9b/{gen,board_harness}.py, run gen.py
 # Posed views -> 3D Gaussians + PLY (manual VM-side; fp16patch, first render JIT ~12 min)
@@ -71,6 +75,8 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | nemochonk-95b-iq2 | Mistral 5 Nano 95B-A7B IQ2_XXS GGUF via chonk.cpp v1.2.0 mmap expert streaming, `llm/nemochonk-95b-iq2/{setup,serve,gen}.py`, ctx4096 | GREEN 2026-12-20: peak VRAM ~13,511 MiB, decode median 11.09 short / 14.18 long tok/s (warming), battery 28/32 zero crashes. **Raw `[INST]` only, `-lm mmap` mandatory** (pitfall 32). DMix-Q2_K tier crashes deterministically — do not use. Mistral 5 Ecosystem licence. See [llm/nemochonk-95b-iq2/README.md](llm/nemochonk-95b-iq2/README.md) |
 | qwen4-35b-a3b-strata-compact | Qwen4-35B-A3B MoE Strata Compact pack + PLE Q4 table via Strata 0.2.40 q4_lite engine, `llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-23: VRAM 14,137 MiB, decode 27.8 tok/s short / 21.0 @2.8k ctx, battery 46/48 exact-graded, needle exact ~16k, vision CPU 3/3 (slow). **`--family qwen4-35b-a3b` mandatory, port 18080 not 8080, `--ple q4`** (pitfall 33). Apache-2.0 model / MIT engine. See [llm/qwen4-35b-a3b-strata-compact/README.md](llm/qwen4-35b-a3b-strata-compact/README.md) |
 | braintoken-human | BAAI BrainToken human 785M neural tokenizer (EEG/iEEG/MEG/fNIRS/fMRI -> 8x4096 codebook tokens) + Brainmu-MCP 17-tool agent server, `neuro/braintoken-human/{run_battery,mcp_task,run_phase2}.py`, manual VM-side | GREEN 2026-12-25: peak VRAM 8.68 GiB FP32+autocast, motor EEG recon r=0.9922 median channel, compression 21.3x vs float32 (vendor 115:1 not EEG), MEG r=0.782, fNIRS r=0.927, eyes open/closed unseen subjects 67.2% = raw alpha baseline, MCP encode IDs match direct exactly + C3 select 10 tokens. **Install mcp==2.3.0 WITH deps separately** (pitfall 36). Apache-2.0. See [neuro/braintoken-human/README.md](neuro/braintoken-human/README.md) |
+| cohere-transcribe-2 | CohereLabs/cohere-transcribe-2.0 (2.147B) + Nano (0.456B) multilingual ASR batch worker, `asr/cohere-transcribe-2/gen.py`, not served | GREEN 2026-12-25 FP16 transformers 5.27.1: full peak VRAM 4,167 MiB RTF 0.111, Nano 927 MiB RTF 0.062, FLEURS EN WER 3.96/5.65%, Mandarin CER 0.36/3.32%, word timestamps excellent, silence ablation clean. **transformers>=5.27 required (stock 5.24.1 too old); Cantonese NOT supported** (colloquial CER 31.6/25.7%, pitfall 37). Apache-2.0. See [asr/cohere-transcribe-2/README.md](asr/cohere-transcribe-2/README.md) |
+| wemm-embedding-omni-3b | tencent/WeMM-Embedding-Omni-3B text/image/video/audio embedding batch worker, `embedding/wemm-embedding-omni-3b/gen.py`, not served | GREEN 2026-12-25: FP16 peak VRAM 6.67 GB (audio BF16 7.06 GB), synthetic retrieval R@1 1.000 all modalities/directions, ablations clean. **transformers==5.11.0 exact + trust_remote_code; vendor torchcodec==0.10.0 pin ABI-broken (use latest); audio BF16-only, FP16 Q-Former crash** (pitfall 38). Vendor MMEB-v3 61.8 not reproduced. Apache-2.0. See [embedding/wemm-embedding-omni-3b/README.md](embedding/wemm-embedding-omni-3b/README.md) |
 | ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
 minimax-h3 | wan22-5b | chatterbox | lfm3-audio | longcat-audiodit2 | yue2 |
 minimax-music3 | ace-music-flash | whisper`; prompts, sizes, lyrics, and TTS text go
@@ -470,6 +476,23 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     bt.load and MCP via BRAINMU_WEIGHTS_DIR/BRAINTOKEN_WEIGHTS.
     Downstream summarize() features underperform (56% vs 67% mean/std
     = raw alpha, unseen subjects). `neuro/braintoken-human/`.
+
+37. **Cohere Transcribe 2 on Colab T4 (2026-12-25).** Stock Colab
+    transformers 5.24.1 is too old for `cohere_asr_v2` — pip `-U`
+    `transformers>=5.27` (proven 5.27.1) before load. FP16 both sizes
+    (full 4,167 MiB RTF 0.111; Nano 927 MiB RTF 0.062). `zh` is
+    Mandarin, not Cantonese: colloquial Yue CER 31.6/25.7% — route
+    Yue to BuzzASR/Koelony. Silence/noise give empty hyp (no VAD
+    gate needed). `asr/cohere-transcribe-2/`.
+
+38. **WeMM-Embedding-Omni-3B on Colab T4 (2026-12-25).**
+    `transformers==5.11.0` exact + `trust_remote_code=True`; vendor
+    `torchcodec==0.10.0` pin is ABI-broken on torch 2.14.1 — install
+    latest torchcodec. Audio is BF16-only: FP16 load crashes in the
+    whisper Q-Former (expected Half, found BFloat16), so audio legs
+    pay BF16-on-sm_75 speed (~1.5 s/clip, 7.06 GB); text/image/video
+    FP16 is fine (6.67 GB, cosine agreement >=0.9985). Sequential
+    embedding only; batched text errors. `embedding/wemm-embedding-omni-3b/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
