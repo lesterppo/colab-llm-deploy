@@ -418,7 +418,7 @@
    "ctx": 0,
    "vision": false,
    "license": "Apache-2.0",
-   "notes": "BAAI BrainToken human neural tokenizer + Brainmu-MCP agent server, manual VM-side neuro/braintoken-human/{run_battery,mcp_task,run_phase2}.py. GREEN T4 2026-12-25: peak VRAM 8.68GiB, motor EEG recon r=0.9922, compression 21.3x vs float32, MEG r=0.782 fNIRS r=0.927, eyes decoding unseen subjects 67.2%=raw alpha, MCP ids match direct + C3 select exact. Install mcp==2.3.0 WITH deps separately (pitfall 36). Monkey/mouse/behavior/fMRI untested.",
+   "notes": "BAAI BrainToken neural tokenizer, all 4 routes + Brainmu-MCP + BrainAgent loops, manual VM-side neuro/braintoken-human/. GREEN free T4 2026-12-25: peak VRAM 8.68GiB FP32+autocast; human motor EEG recon r=0.9922, MEG 0.782, fNIRS 0.927; monkey iEEG 0.9926, mouse calcium 0.9990, behavior ~0.99995; EEG compression 21.3x vs float32 (vendor 115:1 not EEG); MCP 17 tools, ids match direct, C3 select exact; BrainRosetta catalog 112, download AK/SK auth-gated; training: discrete NTP negative at 60k tokens, codevec forecasting R2=0.235, MLP eyes CV 74.5%; BrainAgent blinded 12/13, QC loop 7/7, BCI 10/10 active sensing. Install mcp==2.3.0 WITH deps separately (pitfall 36). fMRI untested.",
    "proven_t4": true,
    "proven_date": "2026-12-25"
   }
