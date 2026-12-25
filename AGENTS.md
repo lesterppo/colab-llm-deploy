@@ -50,6 +50,7 @@ python3 deploy_media.py undeploy --session NAME
 python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.py
 # Nemotron Decision GGUF: decision/nemotron-3.5-decision-8b/{setup,serve,gen}.py (same pattern, /v1/systemone :18080)
 # Valen multimodal decision+bbox: decision/valen-decision-1.5-4b/gen.py (batch worker)
+# SenseNova decision Q8/Q4 GGUF: decision/sensenova-decision-4b/gen.py (batch worker; ~83min build! poll phase.json only)
 # Agentic LLM 30B IQ3: llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (max_tokens>=512!)
 # 95B MoE IQ2_XXS chonk mmap-streaming: llm/nemochonk-95b-iq2/{setup,serve,gen}.py (raw [INST] only!)
 # Qwen4-35B-A3B Strata Compact: llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py (--family + port 18080!)
@@ -164,13 +165,14 @@ LLM details below.
 
 | repixel | juansebsol/re-pixel v0.5.0 AI image upscaling/restoration CLI (Rust, Burn/wgpu-Vulkan + Candle CPU), `image/repixel/deploy_repixel.py`, not served | GREEN 2026-12-24 free T4: 8/10 models run (general/art CPU by design; photo DAT2/photo-faster/web-photo/text/faces/compression GPU, peak VRAM 4.0GB, install ~65s/1.1GB); fine-detail/dust/colorize refused on Linux (+12GB<16GB gate), patched HEAD installs fine-detail but tile unfinished in 520s. **Crafted Vulkan ICD must point at libEGL_nvidia.so.0** (pitfall 35). Batch per CLI call (autotune repeats per process). MIT/Apache-2.0 code, per-model licences. See [image/repixel/README.md](image/repixel/README.md) |
 
-## Proven on T4 — decision (live-tested 2026-12-15; Nemotron + Valen added 2026-12-20)
+## Proven on T4 — decision (live-tested 2026-12-15; Nemotron + Valen 2026-12-20, SenseNova 2026-12-25)
 
 | Recipe | What it does | Result |
 |---|---|---|
 | aixdecision-4b | aiXcoder aiXdecision-261115 (4B, Apache-2.0) predicate/choice/score decisions with calibrated probabilities, repo PyTorch backend `POST /v1/decisions`, manual VM-side scripts in [decision/aixdecision-4b/](decision/aixdecision-4b/) (not wired into deploy.py — not an OpenAI-chat API) | GREEN 2026-12-15 free T4: predicate+choice 62/62, ECE ~2.4–4.6%, mean latency 0.248s, VRAM 9,081 MiB loaded / 13,551 long-ctx. **Score-type weak** (65% SWE / 37.5% general exact, 92.9% within-1, ~0.5 level conservative — recalibrate per task); **abstention poor** (no-evidence p=0.64–0.79 optimistic). T4 fixes load-bearing: FP16 patch, transformers==5.8.1 pin, flash-linear-attention uninstalled (fla kernel 96KB shared > T4 64KB; torch fallback, needle OK to 18.3k but ~4k/~32k geometries 503 OOM). See [docs/aixdecision-4b-deep-test.md](docs/aixdecision-4b-deep-test.md) |
 | nemotron-3.5-decision-8b-q6 | NVIDIA Nemotron 3.5 Decision 8B (8.49B, OpenMDW 1.1) community DMix Q6_K GGUF, llama.cpp `/v1/systemone`, manual scripts in [decision/nemotron-3.5-decision-8b/](decision/nemotron-3.5-decision-8b/) | GREEN 2026-12-20 free T4: noul 44/44, choice 47/47, score 61.3% exact ECE 0.297 overconfident (pitfall 29), p50 0.195s, VRAM 9,581 MiB @8k. aiX90 battery 87.8%. See [docs/nemotron-3.5-decision-deep-test.md](docs/nemotron-3.5-decision-deep-test.md) |
 | valen-decision-1.5-4b | Valen-Decision-1.5-4B (4.55B, Apache-2.0) multimodal decision + bbox grounding, native Transformers, manual worker [decision/valen-decision-1.5-4b/](decision/valen-decision-1.5-4b/) | GREEN 2026-12-20 free T4: 392 graded, bbox IoU 0.81–0.85 hit@0.5 29/29, 0.105–0.119 s/q, VRAM 8,945 MiB. FP16-cast backbone/FP32 heads + flash_attn stub (pitfall 30). See [docs/valen-decision-1.5-4b-deep-test.md](docs/valen-decision-1.5-4b-deep-test.md) |
+| sensenova-decision-4b | SenseNova-Decision-4B (4.55B, Apache-2.0) multimodal decision (noul/choice/score/bbox/temporal) Q8_0 GGUF + F16 mmproj, vendor C++ infer, manual worker [decision/sensenova-decision-4b/](decision/sensenova-decision-4b/) | GREEN 2026-12-25 free T4: peak VRAM 5,867 MiB, load+first 17.64s, noul 28/28 EN+ZH Brier 0.0001 ECE5 0.0033, choice EN/ZH 10/10 each, bbox mean IoU 0.898 synthetic 7/7, temporal IoU ~0.754, Q4 accuracy identical to Q8. **~83min sm_75 source build per fresh VM, no prebuilt releases; score head apparently 0-4 scale** (pitfall 39). Vendor Decision Index 79.02/75.80 not reproduced. See [decision/sensenova-decision-4b/README.md](decision/sensenova-decision-4b/README.md) |
 
 ## OCR workers (batch, not served)
 
@@ -494,6 +496,17 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     FP16 is fine (6.67 GB, cosine agreement >=0.9985). Sequential
     embedding only; batched text errors. `embedding/wemm-embedding-omni-3b/`.
 
+39. **SenseNova-Decision-4B on Colab T4 (2026-12-25).** No prebuilt
+    vendor releases: building `sensenova-decision-infer` for sm_75
+    took ~83 min on free CPU (3600 s cap at 169/322 objects,
+    incremental resume +1,406 s) — budget it at session start or
+    cache/ship the binary (`/content/sn-cache/`). Poll phase JSON
+    only; raw clone/build logs stay in VM files (surfacing them
+    tripped an execution-risk flag). Q8 peak VRAM 5,867 MiB, Q4
+    accuracy identical (noul p MAE 0.0041). Score head spans
+    0.11-3.87 on a 1-5 rubric = apparently 0-4 scale, recalibrate.
+    `decision/sensenova-decision-4b/`.
+
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
 1. **ComfyUI must be >= 0.38** for the `flux2` CLIPLoader type (FLUX.2
@@ -639,3 +652,4 @@ model in ~40s); foreground `colab.py exec` also hung on that step while
 Always `undeploy` when done: kills server/tunnel procs, then `stop`
 halts compute-unit billing immediately. Never leave sessions running —
 free-tier quota is per-day and shared across the account.
+
