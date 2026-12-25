@@ -408,20 +408,20 @@
    "proven_t4": true,
    "proven_date": "2026-12-23"
   },
- "braintoken-human": {
-  "backend": "braintoken",
-  "model_ref": "baai-brain/braintoken-1221-human",
-  "quant": "FP32+autocast",
-  "params_b": 0.785,
-  "vram_gb": 8.7,
-  "min_vram_gb": 12,
-  "ctx": 0,
-  "vision": false,
-  "license": "Apache-2.0",
-  "notes": "BAAI BrainToken human neural tokenizer + Brainmu-MCP agent server, manual VM-side neuro/braintoken-human/{run_battery,mcp_task,run_phase2}.py. GREEN T4 2026-12-25: peak VRAM 8.68GiB, motor EEG recon r=0.9922, compression 21.3x vs float32, MEG r=0.782 fNIRS r=0.927, eyes decoding unseen subjects 67.2%=raw alpha, MCP ids match direct + C3 select exact. Install mcp==2.3.0 WITH deps separately (pitfall 36). Monkey/mouse/behavior/fMRI untested.",
-  "proven_t4": true,
-  "proven_date": "2026-12-25"
- }
+  "braintoken-human": {
+   "backend": "braintoken",
+   "model_ref": "baai-brain/braintoken-1221-human",
+   "quant": "FP32+autocast",
+   "params_b": 0.785,
+   "vram_gb": 8.7,
+   "min_vram_gb": 12,
+   "ctx": 0,
+   "vision": false,
+   "license": "Apache-2.0",
+   "notes": "BAAI BrainToken human neural tokenizer + Brainmu-MCP agent server, manual VM-side neuro/braintoken-human/{run_battery,mcp_task,run_phase2}.py. GREEN T4 2026-12-25: peak VRAM 8.68GiB, motor EEG recon r=0.9922, compression 21.3x vs float32, MEG r=0.782 fNIRS r=0.927, eyes decoding unseen subjects 67.2%=raw alpha, MCP ids match direct + C3 select exact. Install mcp==2.3.0 WITH deps separately (pitfall 36). Monkey/mouse/behavior/fMRI untested.",
+   "proven_t4": true,
+   "proven_date": "2026-12-25"
+  }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
  "training_probes": {
@@ -669,6 +669,18 @@
    "notes": "Cantonese ASR batch worker asr/buzzasr-cantonese/gen.py, NOT served. MIT, transformers==5.24.1 Whisper FP16. CRITICAL: no language=/task= args - Cantonese prompt baked into generation config, plain generate(feats). Traditional output, no punctuation; silence hallucinates single char (VAD-gate upstream); code-mixed weak. GREEN T4 2026-12-19: peak VRAM 3.13GiB, RTF 0.174, Yue TTS CER 8.0% (n=19), FLEURS yue_hant_hk CER 13.0% (n=15; vendor 21.29% different subset). Doc docs/buzzasr-cantonese-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-19"
+  },
+  "cohere-transcribe-2": {
+   "backend": "transformers-native",
+   "model_ref": "CohereLabs/cohere-transcribe-2.0",
+   "params_b": 2.147,
+   "vram_gb": 4.2,
+   "min_vram_gb": 6,
+   "vision": false,
+   "license": "Apache-2.0",
+   "notes": "Multilingual ASR batch worker asr/cohere-transcribe-2/gen.py (full 2.147B + Nano 0.456B CohereLabs/cohere-transcribe-2.0-nano), NOT served. Apache-2.0, FP16, transformers>=5.27 REQUIRED (stock Colab 5.24.1 too old, proven 5.27.1). CRITICAL: Cantonese NOT supported, zh=Mandarin (colloquial Yue CER 31.6% full/25.7% nano - use BuzzASR/Koelony). GREEN T4 2026-12-25: full peak VRAM 4167MiB RTF 0.111, Nano 927MiB RTF 0.062, FLEURS EN WER 3.96/5.65%, Mandarin CER 0.36/3.32%, word timestamps excellent, silence ablation clean.",
+   "proven_t4": true,
+   "proven_date": "2026-12-25"
   }
  },
  "embedding_workers_note": "Batch embedding workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",
@@ -685,6 +697,18 @@
    "notes": "Multimodal (text+page-image) embedding batch worker embedding/konan-embedding-21/gen.py, NOT served. Apache-2.0, sentence-transformers==5.7.0/transformers==5.24.1 FP16+SDPA, dim 2048, max_seq_length 8192. CRITICAL: prompts mandatory (query:/passage: via prompt_name query/document; no-prompt cross-lingual R@1 0.111 vs 1.000); FP16 NaN >=6k tokens - chunk <=4-5k (FP32 8k peak 13166MiB). 256-d truncation lossless on test corpus; hard negatives weak (pairwise 0.67-0.75). GREEN T4 2026-12-19: peak VRAM 3745MiB, own 36-pair EN/TC corpus R@1 1.000 all text directions. Doc docs/konan-embedding-21-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-19"
+  },
+  "wemm-embedding-omni-3b": {
+   "backend": "transformers-native",
+   "model_ref": "tencent/WeMM-Embedding-Omni-3B",
+   "params_b": 3,
+   "vram_gb": 7.1,
+   "min_vram_gb": 10,
+   "vision": true,
+   "license": "Apache-2.0",
+   "notes": "Omni (text/image/video/audio) embedding batch worker embedding/wemm-embedding-omni-3b/gen.py, NOT served. Apache-2.0, dim 2048, transformers==5.11.0 EXACT + trust_remote_code. CRITICAL: vendor torchcodec==0.10.0 pin ABI-broken on torch 2.14.1 (install latest); audio BF16-only (FP16 whisper Q-Former crash), text/image/video FP16. Sequential only, batched text errors. GREEN T4 2026-12-25: FP16 peak VRAM 6.67GB, audio BF16 7.06GB, synthetic retrieval R@1 1.000 all modalities, ablations clean; vendor MMEB-v3 61.8 not reproduced.",
+   "proven_t4": true,
+   "proven_date": "2026-12-25"
   }
  },
  "swarm_workers_note": "Batch swarm workers (NOT served via deploy.py; multi-slot board protocol does not fit single-slot catalog serving); manual VM-side gen.py per worker dir.",
