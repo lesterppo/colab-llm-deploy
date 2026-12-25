@@ -64,3 +64,32 @@ Wrapper-as-a-whole was not re-run on a fresh box.
 
 Pinned: braintoken `15ef1c0`, brainmu-mcp `c5e7aa5`, weights sha256
 `46ee82ad…98e1b`. Monkey/mouse/behavior routes untested (each +2.6–3.1 GB).
+
+## All routes + BrainRosetta + training (2026-12-25, second run)
+
+- Monkey (96 electrodes): spike 300 tokens, iEEG 3,000 tokens recon
+  r=0.9926. Mouse calcium (90 cells): 720 tokens, dF/F r=0.9990.
+  Behavior: running speed / pupil 113 tokens each, r=0.99995/0.99997.
+  All four weights total 11.74 GB; peak VRAM still 8.68 GiB (one route
+  resident at a time).
+- BrainRosetta via MCP: catalog_total=112 (press said 253), EEG search
+  total=110, 16/20 Open Access in first page; smallest open-ready checked
+  42.6 MB ADHD EEG CC BY 4.0. Download is auth-gated even for Open
+  Access: needs BrainRosetta AK/SK login (`brainrosetta-downloader`),
+  keys never via chat/tool inputs. Search/detail work unauthenticated.
+- Training on the cross-species token corpus (~60k tokens, 9 sources):
+  - Discrete next-token transformer (12.65M/8.46M): **negative at this
+    scale** — held-out PPL ~3,577 ≈ unigram, top1 0.20% vs copy-prev
+    1.06%; best val at step 100 then memorization (train top1 98.8%
+    after 98 epochs in the unregularized run). FP16 autocast + -inf
+    mask diverges (loss 8.4->16.1); train FP32 with boolean mask.
+    Codebook entropy ~10 bits/book needs BrainRosetta-scale data.
+  - Continuous codevec forecasting (1.37M residual transformer):
+    **test R2=0.235 vs persistence -0.553**; human resting 0.266,
+    motor 0.133, MEG 0.034, monkey/mouse/fNIRS negative but far above
+    persistence. Val MSE still improving at 3,000 steps.
+  - Classification head MLP on decoder mean/std feats: subject-group
+    5-fold CV **74.5%** vs ridge 69.1% (eyes open/closed).
+- Drivers: driver3.py (routes+corpus), driver_rosetta*.py,
+  driver_train.py (FP16 diverge + MLP), driver_train3.py (NTP early
+  stop), driver_train4.py (codevec forecasting).
