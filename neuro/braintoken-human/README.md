@@ -93,3 +93,13 @@ Pinned: braintoken `15ef1c0`, brainmu-mcp `c5e7aa5`, weights sha256
 - Drivers: driver3.py (routes+corpus), driver_rosetta*.py,
   driver_train.py (FP16 diverge + MLP), driver_train3.py (NTP early
   stop), driver_train4.py (codevec forecasting).
+
+## BrainAgent exploration (2026-12-25)
+Deployed brain as agent tool server (brain_server.py, bearer-auth HTTP on
+Colab): tools list_cases/token_stats/reference_profiles/qc_recon/
+classify_eyes/channel_bandpower/segment_stats/submit_answer/grade.
+Muse drove 13 shuffled blinded cases (eyes/QC/species/motor/anomaly):
+11/13 graded, 12/13 evidence-correct (motor label bug), 1 miss =
+MLP p_closed=0.032 vs alpha ratio highest; cross-check disagreeing tools.
+trycloudflare tunnel blocked by Muse VM egress; tool calls rode the
+Colab console channel (tool.py). brain_agent.py = DeepSeek-planner variant.
