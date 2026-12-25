@@ -755,6 +755,21 @@
    "notes": "Multimodal decision+bbox worker decision/valen-decision-1.5-4b/gen.py, NOT deploy.py. trust_remote_code SDPA shared_state, FP16-cast backbone/FP32 heads, flash_attn stub (pitfall 30). GREEN T4 2026-12-20: peak 8945MiB (11432 @16k), 0.105-0.119s/q, 392 graded, bbox IoU 0.81-0.85 hit@0.5 29/29, score 84.4% exact. Doc docs/valen-decision-1.5-4b-deep-test.md.",
    "proven_t4": true,
    "proven_date": "2026-12-20"
+  },
+  "sensenova-decision-4b": {
+   "backend": "gguf-vendor-cpp",
+   "model_ref": "sensenova/SenseNova-Decision-4B-GGUF-Q8",
+   "gguf_file": "SenseNova-Decision-4B-Q8_0.gguf",
+   "mmproj_file": "mmproj-SenseNova-Decision-4B-F16.gguf",
+   "params_b": 4.55,
+   "vram_gb": 5.9,
+   "min_vram_gb": 8,
+   "ctx": 262144,
+   "vision": true,
+   "license": "Apache-2.0",
+   "notes": "Multimodal decision worker decision/sensenova-decision-4b/gen.py, NOT deploy.py. Vendor C++ sensenova-decision-infer (repo pinned 6320962c), Q8_0 4.502GB + F16 mmproj 0.672GB (required even for text); Q4_K_M 2.763GB accuracy identical on battery. CRITICAL: ~83min sm_75 source build per fresh VM, no prebuilt releases - budget/cache binary; poll phase JSON only, never surface clone/build logs (pitfall 39). Score head apparently 0-4 scale on 1-5 rubric, recalibrate. GREEN T4 2026-12-25: peak VRAM 5867MiB, load+first 17.64s, noul 28/28 EN+ZH Brier 0.0001 ECE5 0.0033, choice EN/ZH 10/10 each, bbox mean IoU 0.898 synthetic, temporal IoU ~0.754. Vendor Decision Index 79.02/75.80 not reproduced. Synthetic ceiling sets only; server mode/256K/long video untested.",
+   "proven_t4": true,
+   "proven_date": "2026-12-25"
   }
  }
 }
