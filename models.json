@@ -421,6 +421,20 @@
    "notes": "BAAI BrainToken neural tokenizer, all 4 routes + Brainmu-MCP + BrainAgent loops, manual VM-side neuro/braintoken-human/. GREEN free T4 2026-12-25: peak VRAM 8.68GiB FP32+autocast; human motor EEG recon r=0.9922, MEG 0.782, fNIRS 0.927; monkey iEEG 0.9926, mouse calcium 0.9990, behavior ~0.99995; EEG compression 21.3x vs float32 (vendor 115:1 not EEG); MCP 17 tools, ids match direct, C3 select exact; BrainRosetta catalog 112, download AK/SK auth-gated; training: discrete NTP negative at 60k tokens, codevec forecasting R2=0.235, MLP eyes CV 74.5%; BrainAgent blinded 12/13, QC loop 7/7, BCI 10/10 active sensing. Install mcp==2.3.0 WITH deps separately (pitfall 36). fMRI untested.",
    "proven_t4": true,
    "proven_date": "2026-12-25"
+  },
+  "nemotron-cascade-3-30b-a3b-g3": {
+   "backend": "llamacpp",
+   "model_ref": "spacecatjp/Nemotron-Labs-Cascade-3-30B-A3B-GGUF",
+   "quant": "G3-experts-IQ3",
+   "params_b": 31.58,
+   "vram_gb": 14.3,
+   "min_vram_gb": 15,
+   "ctx": 32768,
+   "vision": false,
+   "license": "OpenMDW-1.1",
+   "notes": "NVIDIA Nemotron-Labs-Cascade-3-30B-A3B hybrid MoE (31.58B/~3B active), community G3 GGUF Nemotron-Labs-Cascade3-G3-Experts.gguf 14.62GB, llama.cpp b13598 manual VM-side llm/nemotron-cascade-3-30b-a3b-g3/{setup,serve,gen}.py. GREEN free T4 2026-12-26: ctx32768 fully on GPU VRAM 14305MiB, decode 53.0 tok/s short/44.1 @15.9k prompt, prefill ~650 tok/s, battery 58/68 as-run (59/68 grader-corrected), needle exact @31949 prompt tok, tools 8/8, coding 8/8 exec, agent v2 9/9. Temp-0 thinking loops on simple/format/CJK prompts: enable_thinking=false for those, keep ON for agent work (pitfall 40). Official BF16 63.2GB does not fit T4; vendor scores not reproduced.",
+   "proven_t4": true,
+   "proven_date": "2026-12-26"
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
