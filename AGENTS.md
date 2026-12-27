@@ -54,6 +54,7 @@ python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.p
 # Agentic LLM 30B IQ3: llm/muse-glimmer-1.5-30b-iq3/{setup,serve,gen}.py (max_tokens>=512!)
 # 95B MoE IQ2_XXS chonk mmap-streaming: llm/nemochonk-95b-iq2/{setup,serve,gen}.py (raw [INST] only!)
 # Qwen4-35B-A3B Strata Compact: llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py (--family + port 18080!)
+# Neutrino-2 26.4B 4.8GB fermion runtime: llm/neutrino-2/{setup,serve,gen}.py (pin fermion-research==0.3.43 for SM75, restart VRAM-wait!)
 # Neural tokenizer all routes + MCP + BrainAgent loops: neuro/braintoken-human/ (mcp deps separately!)
 
 # 3D -> trained splat file (Brush Gaussian splatting, not a served model)
@@ -76,6 +77,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | nemochonk-95b-iq2 | Mistral 5 Nano 95B-A7B IQ2_XXS GGUF via chonk.cpp v1.2.0 mmap expert streaming, `llm/nemochonk-95b-iq2/{setup,serve,gen}.py`, ctx4096 | GREEN 2026-12-20: peak VRAM ~13,511 MiB, decode median 11.09 short / 14.18 long tok/s (warming), battery 28/32 zero crashes. **Raw `[INST]` only, `-lm mmap` mandatory** (pitfall 32). DMix-Q2_K tier crashes deterministically — do not use. Mistral 5 Ecosystem licence. See [llm/nemochonk-95b-iq2/README.md](llm/nemochonk-95b-iq2/README.md) |
 | qwen4-35b-a3b-strata-compact | Qwen4-35B-A3B MoE Strata Compact pack + PLE Q4 table via Strata 0.2.40 q4_lite engine, `llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-23: VRAM 14,137 MiB, decode 27.8 tok/s short / 21.0 @2.8k ctx, battery 46/48 exact-graded, needle exact ~16k, vision CPU 3/3 (slow). **`--family qwen4-35b-a3b` mandatory, port 18080 not 8080, `--ple q4`** (pitfall 33). Apache-2.0 model / MIT engine. See [llm/qwen4-35b-a3b-strata-compact/README.md](llm/qwen4-35b-a3b-strata-compact/README.md) |
 | nemotron-cascade-3-30b-a3b-g3 | NVIDIA Nemotron-Labs-Cascade-3-30B-A3B (31.58B/~3B active hybrid MoE, OpenMDW-1.1) community G3 expert-quant GGUF 14.62GB, llama.cpp b13598, `llm/nemotron-cascade-3-30b-a3b-g3/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-26 free T4: VRAM 14,305 MiB fully on GPU (no CPU-MoE), decode 53.0 tok/s short / 44.1 @15.9k prompt, prefill ~650 tok/s, battery 58/68 exact-graded as-run (59/68 grader-corrected; math/coding/tools/JSON 10/10, 8/8, 8/8, 6/6), needle exact @31,949 prompt tok, agent v2 9/9. **Temp-0 thinking loops on simple/format/CJK prompts — thinking OFF for those, ON for agent work** (pitfall 40). Vendor SWE/Terminal/GPQA scores not reproduced. See [llm/nemotron-cascade-3-30b-a3b-g3/README.md](llm/nemotron-cascade-3-30b-a3b-g3/README.md), [docs/nemotron-cascade-3-deep-test.md](docs/nemotron-cascade-3-deep-test.md) |
+| neutrino-2 | Fermion Research Neutrino-2 26.4B looped Inkling-2-Mini compressed 4.80GB, closed fermion-research 0.3.43 runtime, `llm/neutrino-2/{setup,serve,gen}.py`, ctx32768/65536/131072, Fermion Community License 1.1 ($1M cap) | GREEN 2026-12-28 free T4 (SM75 despite 0.3.8 Ampere+ docs): VRAM 12,481 MiB @32k, peak 14,095, decode 59.7 tok/s structured (33.7 --no-spec, draft head 1.77x), prefill ~846 tok/s @4k, battery 68/69 exact-graded (math/coding/tools/JSON 10/10, 8/8, 8/8, 8/8; 繁中/廣東話 5/6), needle exact @100,030 prompt tok (131k ctx), concurrency 96.1 tok/s @4, Collider agent 4/4. **Pin 0.3.43; restart must wait for VRAM free; effort none garbles arithmetic** (pitfall 41). Vendor 98.8% retention/M5/H100 not reproduced. See [llm/neutrino-2/README.md](llm/neutrino-2/README.md), [docs/neutrino-2-deep-test.md](docs/neutrino-2-deep-test.md) |
 | braintoken-human | BAAI BrainToken neural tokenizer, all 4 routes (human/monkey/mouse/behavior) + Brainmu-MCP 17 tools + BrainAgent QC/BCI loops, `neuro/braintoken-human/`, manual VM-side | GREEN 2026-12-25 free T4: peak VRAM 8.68 GiB FP32+autocast; human EEG recon r=0.9922, MEG 0.782, fNIRS 0.927; monkey iEEG 0.9926, mouse calcium 0.9990, behavior ~0.99995; compression 21.3x vs float32 (vendor 115:1 not EEG); MCP ids match direct + C3 select exact; BrainRosetta catalog 112, download AK/SK-gated; NTP negative at 60k tokens, codevec R2=0.235, MLP eyes CV 74.5%; BrainAgent 12/13 blinded, QC 7/7, BCI 10/10. **Install mcp==2.3.0 WITH deps separately** (pitfall 36). Apache-2.0. fMRI untested. See [neuro/braintoken-human/README.md](neuro/braintoken-human/README.md) |
 | cohere-transcribe-2 | CohereLabs/cohere-transcribe-2.0 (2.147B) + Nano (0.456B) multilingual ASR batch worker, `asr/cohere-transcribe-2/gen.py`, not served | GREEN 2026-12-25 FP16 transformers 5.27.1: full peak VRAM 4,167 MiB RTF 0.111, Nano 927 MiB RTF 0.062, FLEURS EN WER 3.96/5.65%, Mandarin CER 0.36/3.32%, word timestamps excellent, silence ablation clean. **transformers>=5.27 required (stock 5.24.1 too old); Cantonese NOT supported** (colloquial CER 31.6/25.7%, pitfall 37). Apache-2.0. See [asr/cohere-transcribe-2/README.md](asr/cohere-transcribe-2/README.md) |
 | wemm-embedding-omni-3b | tencent/WeMM-Embedding-Omni-3B text/image/video/audio embedding batch worker, `embedding/wemm-embedding-omni-3b/gen.py`, not served | GREEN 2026-12-25: FP16 peak VRAM 6.67 GB (audio BF16 7.06 GB), synthetic retrieval R@1 1.000 all modalities/directions, ablations clean. **transformers==5.11.0 exact + trust_remote_code; vendor torchcodec==0.10.0 pin ABI-broken (use latest); audio BF16-only, FP16 Q-Former crash** (pitfall 38). Vendor MMEB-v3 61.8 not reproduced. Apache-2.0. See [embedding/wemm-embedding-omni-3b/README.md](embedding/wemm-embedding-omni-3b/README.md) |
@@ -519,6 +521,20 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     steps; ON 9/9, and a `finish` tool in the list invites a
     premature merged call). First request ~80 s warmup.
     `llm/nemotron-cascade-3-30b-a3b-g3/`.
+
+41. **Neutrino-2 fermion runtime on T4 (2026-12-28).** 26.4B in
+    4.80 GB, GREEN on SM75 with **fermion-research==0.3.43** —
+    0.3.8-era docs claimed Ampere+/SM80+ only, pin the proven
+    version. Cold serve ~90 s incl. weights+draft download
+    (SHA-verified), VRAM 12.5 GB @32k BF16 KV, auto 4-bit
+    Fermion-KV @65k/131k, needle exact @100k prompt tok, decode
+    59.7 tok/s (draft head 1.77x vs --no-spec; `spec_active`
+    stats field lies). **Restart race**: pkill does not free VRAM
+    instantly — wait for <1.5 GB used or the new serve dies
+    "Not enough free GPU memory". Effort none garbles arithmetic,
+    use low+; CJK semantics may need high. Unknown model name
+    ignored (200). Licence Fermion Community 1.1, US$1M cap.
+    `llm/neutrino-2/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
