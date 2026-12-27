@@ -435,6 +435,20 @@
    "notes": "NVIDIA Nemotron-Labs-Cascade-3-30B-A3B hybrid MoE (31.58B/~3B active), community G3 GGUF Nemotron-Labs-Cascade3-G3-Experts.gguf 14.62GB, llama.cpp b13598 manual VM-side llm/nemotron-cascade-3-30b-a3b-g3/{setup,serve,gen}.py. GREEN free T4 2026-12-26: ctx32768 fully on GPU VRAM 14305MiB, decode 53.0 tok/s short/44.1 @15.9k prompt, prefill ~650 tok/s, battery 58/68 as-run (59/68 grader-corrected), needle exact @31949 prompt tok, tools 8/8, coding 8/8 exec, agent v2 9/9. Temp-0 thinking loops on simple/format/CJK prompts: enable_thinking=false for those, keep ON for agent work (pitfall 40). Official BF16 63.2GB does not fit T4; vendor scores not reproduced.",
    "proven_t4": true,
    "proven_date": "2026-12-26"
+  },
+  "neutrino-2": {
+   "backend": "fermion-research",
+   "model_ref": "FermionResearch/Neutrino-2",
+   "quant": "sub-2bit-packed-4.80GB",
+   "params_b": 26.4,
+   "vram_gb": 12.5,
+   "min_vram_gb": 15,
+   "ctx": 131072,
+   "vision": false,
+   "license": "Fermion Community License 1.1 (free research/personal; orgs <$1M revenue AND <$1M funding; larger commercial)",
+   "notes": "Fermion Research Neutrino-2 26.4B looped Inkling-2-Mini compressed to 4.80GB server weights (4795427584B sha256 verified) + 136MB draft head, closed fermion-research==0.3.43 runtime, manual VM-side llm/neutrino-2/{setup,serve,gen}.py. GREEN free T4 2026-12-28 (SM75 despite 0.3.8 Ampere+ docs): cold ready 90.1s, VRAM 12481MiB @32k BF16 KV / 12615 @131k 4-bit Fermion-KV, peak 14095, decode 59.7 tok/s structured (33.7 --no-spec), prefill ~846 tok/s @4k, battery 68/69 exact-graded, needle exact @100030 prompt tok, concurrency 96.1 tok/s @4, Collider agent 4/4. Pin 0.3.43; restart wait VRAM-free; effort none garbles arithmetic (pitfall 41). Vendor 98.8% Avg-9 retention / M5 102 tok/s / H100 2073 tok/s not reproduced.",
+   "proven_t4": true,
+   "proven_date": "2026-12-28"
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
