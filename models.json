@@ -489,6 +489,34 @@
    "quant": "KLX2-IQ2_XXS-GGUF-22.91GB+mmproj-BF16",
    "vision": true,
    "vram_gb": 12.6
+  },
+  "uni-merge-qwen3.5-9b-q8": {
+   "backend": "llama.cpp",
+   "ctx": 32768,
+   "license": "Apache-2.0 (subject to upstream; MIT Ornith/Sico-GUI; ZoomGain+ConnorYU GRPO no explicit tag)",
+   "min_vram_gb": 15,
+   "model_ref": "inclusionAI/Uni-Merge-Qwen3.5-9B-General-10in1",
+   "notes": "10 specialists merged into Qwen3.5-9B, official in-repo Q8_0 GGUF 9.79GB + mmproj-F16, llama.cpp b13598 manual VM-side llm/uni-merge-qwen3.5-9b-q8/{setup,serve,gen}.py. GREEN free T4 2026-12-28: VRAM peak 10251MiB @32k, decode 25.3 tok/s short / 18.9 @31.3k ctx, prefill 841-953, battery 53/57 exact-graded (coding 8/8 exec, tools 8/8, vision/OCR 4/4, zh 6/6, needle exact @31297 tok, stability 20/20). Thinking OFF arithmetic fails 3, thinking ON fixes all (pitfall 47). Vendor MATH-500/GSM8K/MMLU gains not reproduced, no same-battery base A/B.",
+   "params_b": 9.65,
+   "proven_date": "2026-12-28",
+   "proven_t4": true,
+   "quant": "Q8_0-GGUF-9.79GB+mmproj-F16",
+   "vision": true,
+   "vram_gb": 10.3
+  },
+  "qwen3.8-27b-ud-iq3xxs": {
+   "backend": "llama.cpp",
+   "ctx": 32768,
+   "license": "Apache-2.0",
+   "min_vram_gb": 15,
+   "model_ref": "Qwen/Qwen3.8-27B",
+   "notes": "Dense 27B unsloth UD-IQ3_XXS GGUF 10.93GB + mmproj-F16 + MTP drafter Q4_0 1.37GB, llama.cpp b13598 manual VM-side llm/qwen3.8-27b-ud-iq3xxs/{setup,serve,gen}.py (serve.py 32768 mtp). GREEN free T4 2026-12-28: battery 50/51 exact-graded, needle exact @31297 tok, decode MTP-off ~8.7 tok/s, MTP-on 11.7-16.4 real text/code (20.6 counting), VRAM 12679MiB off32k / 13973 on32k. MTP+64k CUDA OOM cliff on first request - cap MTP at 32k (pitfall 48). Dense scores above Qwen4 MoE KLX2 49/51 but ~3-5x slower decode.",
+   "params_b": 27.3,
+   "proven_date": "2026-12-28",
+   "proven_t4": true,
+   "quant": "UD-IQ3_XXS-GGUF-10.93GB+mmproj-F16+MTP-Q4_0",
+   "vision": true,
+   "vram_gb": 14.0
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
