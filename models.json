@@ -590,6 +590,19 @@
    "notes": "Batch document worker (NOT served): ocr/granite-docling-v2-2b/gen.py, page image -> DocLang -> Markdown via docling-core. Apache 2.0. CRITICAL: FP32 or BF16 only on T4 - FP16 overflows to '!' garbage (verified). transformers>=5.23, sdpa, greedy, prompt <doclang>, decode skip_special_tokens=False. Peak VRAM 8988MiB FP32 (5498 BF16 emulated), decode 13-21 tok/s, synthetic 8.9-23.9s/page, real GI paper 39-55s/page. Table 21/21 cells exact incl merged header; zh-en 7/7; weak LaTeX formulas, rare zh char errors, rotated pages drop lines. Proven on T4 2026-12-18 (kyu008008).",
    "proven_t4": true,
    "proven_date": "2026-12-18"
+  },
+  "caspian-ocr-mini": {
+   "backend": "onnxruntime-cpu (pulse-caspian-ocr SDK 1.0.3)",
+   "ctx": null,
+   "license": "Weights Pulse Open-Weights v1.2 (personal/education/noncommercial free; commercial/internal only if group revenue AND outside funding both <US$1M; competitor restrictions); SDK Apache-2.0",
+   "min_vram_gb": 0,
+   "model_ref": "pulse-ai/Caspian-OCR-Mini",
+   "notes": "CPU ONNX OCR worker (NOT served): ocr/caspian-ocr-mini/{setup,run}.py. Orientation+detector+router+4 recognizers (Latin/handwriting/CJK/multilingual), word text+confidence+polygon, PDF via pdf_mode=ocr. Weights ~38.9MB balanced all routes auto-download HF. GREEN 2026-12-28 free Colab (T4 box, 2 CPU): synthetic GT battery 20pp/864w CER/WER 0.000 EN/繁中/mixed-medical/table/small-font/low-contrast/noise-blur, blank 0 false words, handwriting-style fonts casefold CER<=0.0055, skew10 0.0105, rot90/180/270 CER 0, polygon IoU 0.74-0.88, PDF 2pp CER 0. Warm 0.57-0.99s/page threads=2 (1.0-1.75pp/s, 2-CPU bound; vendor 18.5pp/s 4-core not reproduced), RSS 463MB subset/1249MB full battery. int8 identical accuracy, not faster here. CUDA fp32 proven T4 subset CER 0 VRAM 933MiB but SLOWER than CPU (ORT conv fallback sm_75); never co-install onnxruntime+onnxruntime-gpu (SDK guard, uninstall breaks CPU) (pitfall 43). Confidence poorly calibrated (errors 0.94-0.97). Vendor 73.88 mean not reproduced; real scans/handwriting untested, synthetic only.",
+   "params_b": null,
+   "proven_date": "2026-12-28",
+   "proven_t4": true,
+   "vision": true,
+   "vram_gb": 0.93
   }
  },
  "vision_workers_note": "Vision batch workers (not served): file-based jobs on the VM, no HTTP server/tunnel, like ocr_workers. deploy.py reads only models['models']; this key is documentation.",
