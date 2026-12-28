@@ -463,6 +463,18 @@
    "quant": "IQ2_M-imatrix-GGUF-25.51GB+mmproj-f16",
    "vision": true,
    "vram_gb": 14.3
+  },
+  "halos-safety-reasoner-q8": {
+   "backend": "llama.cpp",
+   "ctx": 49152,
+   "license": "OpenMDW-1.1",
+   "min_vram_gb": 15,
+   "model_ref": "nvidia/Halos-Safety-Reasoner",
+   "params_b": 9.41,
+   "quant": "Q8_0",
+   "vram_gb": 10.5,
+   "vision": true,
+   "notes": "NVIDIA Halos-Safety-Reasoner (2026-12-07) 9.41B Qwen3.5-9B VLM fine-tune reviewing driving-simulation rollouts for at-fault collision + offroad (confirmed/uncertain/not_observed + evidence-cited JSON report). Official FP32 37.6GB/BF16 18.8GB do not fit T4; bartowski GGUF Q8_0 9527499360B sha256 6c1e73c4 + mmproj-f16, llama.cpp b13598 manual VM-side llm/halos-safety-reasoner-q8/{setup,serve,gen}.py. GREEN free T4 2026-12-28: VRAM 10507MiB @ctx49152, load 135s, decode 13-17 tok/s, prefill 450-682, ~3-3.5min/two-pass rollout; official cyclist pass1 not/not correct, 00680 confirmed/not, both pass2 schema-valid evidence 72+48 cited 0 invalid. PASS-2 LABEL DRIFT (cyclist not->uncertain) - lock pass1 labels; screening cues pull borderline verdicts; Q4_K_M degrades cyclist to uncertain (pitfall 43). Beyond-example: ablations/temporal/degradation/zh-rubric/temp0.7 stable, synthetic 5/7 exact, spatial overlap + triage misses. Vendor F1 77.3/75.43 not reproduced. See llm/halos-safety-reasoner-q8/README.md, docs/halos-safety-reasoner-deep-test.md"
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
@@ -590,19 +602,6 @@
    "notes": "Batch document worker (NOT served): ocr/granite-docling-v2-2b/gen.py, page image -> DocLang -> Markdown via docling-core. Apache 2.0. CRITICAL: FP32 or BF16 only on T4 - FP16 overflows to '!' garbage (verified). transformers>=5.23, sdpa, greedy, prompt <doclang>, decode skip_special_tokens=False. Peak VRAM 8988MiB FP32 (5498 BF16 emulated), decode 13-21 tok/s, synthetic 8.9-23.9s/page, real GI paper 39-55s/page. Table 21/21 cells exact incl merged header; zh-en 7/7; weak LaTeX formulas, rare zh char errors, rotated pages drop lines. Proven on T4 2026-12-18 (kyu008008).",
    "proven_t4": true,
    "proven_date": "2026-12-18"
-  },
-  "caspian-ocr-mini": {
-   "backend": "onnxruntime-cpu (pulse-caspian-ocr SDK 1.0.3)",
-   "ctx": null,
-   "license": "Weights Pulse Open-Weights v1.2 (personal/education/noncommercial free; commercial/internal only if group revenue AND outside funding both <US$1M; competitor restrictions); SDK Apache-2.0",
-   "min_vram_gb": 0,
-   "model_ref": "pulse-ai/Caspian-OCR-Mini",
-   "notes": "CPU ONNX OCR worker (NOT served): ocr/caspian-ocr-mini/{setup,run}.py. Orientation+detector+router+4 recognizers (Latin/handwriting/CJK/multilingual), word text+confidence+polygon, PDF via pdf_mode=ocr. Weights ~38.9MB balanced all routes auto-download HF. GREEN 2026-12-28 free Colab (T4 box, 2 CPU): synthetic GT battery 20pp/864w CER/WER 0.000 EN/繁中/mixed-medical/table/small-font/low-contrast/noise-blur, blank 0 false words, handwriting-style fonts casefold CER<=0.0055, skew10 0.0105, rot90/180/270 CER 0, polygon IoU 0.74-0.88, PDF 2pp CER 0. Warm 0.57-0.99s/page threads=2 (1.0-1.75pp/s, 2-CPU bound; vendor 18.5pp/s 4-core not reproduced), RSS 463MB subset/1249MB full battery. int8 identical accuracy, not faster here. CUDA fp32 proven T4 subset CER 0 VRAM 933MiB but SLOWER than CPU (ORT conv fallback sm_75); never co-install onnxruntime+onnxruntime-gpu (SDK guard, uninstall breaks CPU) (pitfall 43). Confidence poorly calibrated (errors 0.94-0.97). Vendor 73.88 mean not reproduced; real scans/handwriting untested, synthetic only.",
-   "params_b": null,
-   "proven_date": "2026-12-28",
-   "proven_t4": true,
-   "vision": true,
-   "vram_gb": 0.93
   }
  },
  "vision_workers_note": "Vision batch workers (not served): file-based jobs on the VM, no HTTP server/tunnel, like ocr_workers. deploy.py reads only models['models']; this key is documentation.",
@@ -825,22 +824,6 @@
    "notes": "Multimodal decision worker decision/sensenova-decision-4b/gen.py, NOT deploy.py. Vendor C++ sensenova-decision-infer (repo pinned 6320962c), Q8_0 4.502GB + F16 mmproj 0.672GB (required even for text); Q4_K_M 2.763GB accuracy identical on battery. CRITICAL: ~83min sm_75 source build per fresh VM, no prebuilt releases - budget/cache binary; poll phase JSON only, never surface clone/build logs (pitfall 39). Score head apparently 0-4 scale on 1-5 rubric, recalibrate. GREEN T4 2026-12-25: peak VRAM 5867MiB, load+first 17.64s, noul 28/28 EN+ZH Brier 0.0001 ECE5 0.0033, choice EN/ZH 10/10 each, bbox mean IoU 0.898 synthetic, temporal IoU ~0.754. Vendor Decision Index 79.02/75.80 not reproduced. Synthetic ceiling sets only; server mode/256K/long video untested.",
    "proven_t4": true,
    "proven_date": "2026-12-25"
-  }
- },
- "tts_workers_note": "Batch TTS workers (NOT served via deploy.py); manual VM-side run.py per worker dir. CPU-proven entries carry proven_t4=false honestly.",
- "tts_workers": {
-  "neutts-mini": {
-   "backend": "neutts 2.0.1 CPU GGUF q8_0 (AVX2, no GPU/PyTorch)",
-   "model_ref": "neuphonic/neutts-mini-1",
-   "params_b": 0.048,
-   "vram_gb": 0,
-   "min_vram_gb": 0,
-   "vision": false,
-   "license": "NeuTTS Open License 1.1 (free research/non-commercial; commercial only <US$1M annual revenue); voice encoder Apache-2.0; ja dict BSD-3; GATED HF repo",
-   "notes": "CPU TTS worker audio/neutts-mini/{setup,run}.py, NOT served. 9 langs en/fr/de/es/pt/it/ko/zh/ja, 22 voices, streaming+word timings, cloning. Gated: accept terms + own HF token or local folder (backbone 54.1MB+decoder 24.5MB, +encoder 49.2MB cloning, +japanese/ 107MB). GREEN 2026-12-28 free Colab 2-CPU (T4 idle): load 0.16s RSS 207/408MB, battery 14/14, warm RTF 0.20-0.31, TTFA 146-318ms, ASR round-trip EN/clone WER 0 Mandarin CER 0, clone 8.1s ref WER 0. zh=Mandarin ONLY, Cantonese garbled CER 0.43, code-switch weak, 30s/call cap chunk sentences. Vendor Android 47ms/0.095 not reproduced. Doc docs/neutts-mini-deep-test.md.",
-   "proven_t4": false,
-   "proven_cpu": true,
-   "proven_date": "2026-12-28"
   }
  }
 }
