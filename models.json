@@ -517,6 +517,20 @@
    "quant": "UD-IQ3_XXS-GGUF-10.93GB+mmproj-F16+MTP-Q4_0",
    "vision": true,
    "vram_gb": 14.0
+  },
+  "qwable-9b-claude-fable-5-q8": {
+   "backend": "llama.cpp",
+   "ctx": 32768,
+   "license": "Apache-2.0 (teacher-trace terms caveat: Claude Fable-5/GPT-5.5 traces)",
+   "min_vram_gb": 15,
+   "model_ref": "empero-ai/Qwable-9B-Claude-Fable-5-GGUF",
+   "notes": "Full-param Qwen3.5-9B fine-tune on Claude Fable-5 + GPT-5.5 terminal traces, Q8_0 GGUF 9.53GB + mmproj-f16, llama.cpp b13598 manual VM-side llm/qwable-9b-claude-fable-5-q8/{setup,serve,gen}.py. GREEN free T4 2026-12-28: VRAM peak 10235MiB @32k, decode 22.6 tok/s short / 14.4 @31.3k ctx, battery 53/57 exact-graded (= Uni-Merge-9B same battery), agentic-finishing 9/9 exec-graded 167.6 tok/solved, needle exact @31297 tok, stability 20/20. Thinking default OFF on this route; ON fixes arithmetic, verbose. Warm-up mandatory. proven_t4.",
+   "params_b": 9,
+   "proven_date": "2026-12-28",
+   "proven_t4": true,
+   "quant": "Q8_0",
+   "vision": true,
+   "vram_gb": 10.2
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
