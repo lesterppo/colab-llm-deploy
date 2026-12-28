@@ -475,6 +475,20 @@
    "vram_gb": 10.5,
    "vision": true,
    "notes": "NVIDIA Halos-Safety-Reasoner (2026-12-07) 9.41B Qwen3.5-9B VLM fine-tune reviewing driving-simulation rollouts for at-fault collision + offroad (confirmed/uncertain/not_observed + evidence-cited JSON report). Official FP32 37.6GB/BF16 18.8GB do not fit T4; bartowski GGUF Q8_0 9527499360B sha256 6c1e73c4 + mmproj-f16, llama.cpp b13598 manual VM-side llm/halos-safety-reasoner-q8/{setup,serve,gen}.py. GREEN free T4 2026-12-28: VRAM 10507MiB @ctx49152, load 135s, decode 13-17 tok/s, prefill 450-682, ~3-3.5min/two-pass rollout; official cyclist pass1 not/not correct, 00680 confirmed/not, both pass2 schema-valid evidence 72+48 cited 0 invalid. PASS-2 LABEL DRIFT (cyclist not->uncertain) - lock pass1 labels; screening cues pull borderline verdicts; Q4_K_M degrades cyclist to uncertain (pitfall 45). Beyond-example: ablations/temporal/degradation/zh-rubric/temp0.7 stable, synthetic 5/7 exact, spatial overlap + triage misses. Vendor F1 77.3/75.43 not reproduced. See llm/halos-safety-reasoner-q8/README.md, docs/halos-safety-reasoner-deep-test.md"
+  },
+  "qwen4-35b-a3b-klx2-iq2xxs": {
+   "backend": "llama.cpp",
+   "ctx": 32768,
+   "license": "Apache-2.0",
+   "min_vram_gb": 15,
+   "model_ref": "Qwen/Qwen4-35B-A3B",
+   "notes": "Official Qwen4-35B-A3B (35B/3B active +20B PLE) KarLexAI KLX2-IQ2_XXS GGUF 22.91GB + mmproj-BF16, llama.cpp b13598 manual VM-side llm/qwen4-35b-a3b-klx2-iq2xxs/{setup,serve,gen}.py. GREEN free T4 2026-12-28: VRAM 12367MiB @16k / 12623 @32k, decode 44.5 tok/s short / 47.8 @8.3k / 45.1 @31.3k ctx, prefill ~900, battery 49/51 exact-graded (tools 8/8, vision 4/4, GUI 6/6, zh 6/6), needle exact @31308 tok. Beats Strata Compact route every axis; vs Agent-Venus IQ2_M faster non-MTP + 1.67GiB less VRAM. NO MTP head in file (--spec-type draft-mtp hard-fails load); PLE lazy flags + 154s cold warm-up mandatory (pitfall 46). pi-adapted LoRA buys nothing. Vendor KL 0.162 not re-measured.",
+   "params_b": 35,
+   "proven_date": "2026-12-28",
+   "proven_t4": true,
+   "quant": "KLX2-IQ2_XXS-GGUF-22.91GB+mmproj-BF16",
+   "vision": true,
+   "vram_gb": 12.6
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
