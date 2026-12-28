@@ -19,7 +19,7 @@ python3 /content/gen.py      # two-pass review of cyclist-merge example
 python3 /content/gen.py /content/example/00680
 ```
 
-## Load-bearing rules / pitfalls (pitfall 43)
+## Load-bearing rules / pitfalls (pitfall 45)
 
 - **Official weights do not fit T4**: FP32 37.6 GB, BF16 18.8 GB,
   flash-attn has no sm_75. Q8_0 GGUF is the route (VRAM 10,507 MiB
