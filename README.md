@@ -21,6 +21,7 @@ generated video — then tear it down when you're done.
 | Video understanding | `vision/wemm-video-2b/gen.py` on the VM (manual) | Video+audio QA/transcription (WeMM-Video-2B GREEN 2026-12-18, 18/20, WER 0.0; transformers==5.2.0 pin + BF16 cast) |
 | Image->SVG | `svg/unlimited-svg/gen.py` on the VM (manual) | Editable SVG program with named layers/text (Unlimited-SVG GREEN 2026-12-18, valid XML 7/7, SSIM up to 0.992) |
 | Cantonese ASR | `asr/buzzasr-cantonese/gen.py` on the VM (manual) | Cantonese speech → Traditional text (BuzzASR/cantonese GREEN 2026-12-19, CER 8.0% Yue TTS / 13.0% FLEURS yue n=15, RTF 0.174; **no `language=` arg, VAD-gate silence**) |
+| Local CPU ASR | `asr/tstt/gen.py` (no GPU/Colab) | English + 14-lang ASR on CPU (tstt GREEN 2026-12-28, Accurate WER 2.40/3.80% RTF 0.0146, Cohere Nano 1.97/2.79% RTF 0.055; **VAD-gate Cohere silence, Cantonese unsupported**) |
 | Embeddings | `embedding/konan-embedding-21/gen.py` on the VM (manual) | EN/繁中 text + page-image embeddings (Konan-Embedding-21 GREEN 2026-12-19, R@1 1.000 own corpus; **`query:`/`passage:` prompts mandatory, chunk ≤4-5k tokens**) |
 | Swarm LLM | `swarm/smolswarm-9b/gen.py` on the VM (manual) | 4-agent board-vote math solving (SmolSwarm-9B Q8_0 GREEN 2026-12-19, swarm 11/16 vs solo 10/16 own AIME-style at 5.58x tokens; truncation-prone) |
 | 3D Gaussians | `3d/geogsplat/gen.py` on the VM (manual) | Posed views → 65,536 Gaussians + PLY (GeoGSplat GREEN 2026-12-19, PSNR 16.8-32.5 bundled; **fp16 autocast patch, BF16 OOMs T4, first-render JIT ~12 min**) |

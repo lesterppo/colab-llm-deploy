@@ -777,6 +777,19 @@
    "notes": "Multilingual ASR batch worker asr/cohere-transcribe-2/gen.py (full 2.147B + Nano 0.456B CohereLabs/cohere-transcribe-2.0-nano), NOT served. Apache-2.0, FP16, transformers>=5.27 REQUIRED (stock Colab 5.24.1 too old, proven 5.27.1). CRITICAL: Cantonese NOT supported, zh=Mandarin (colloquial Yue CER 31.6% full/25.7% nano - use BuzzASR/Koelony). GREEN T4 2026-12-25: full peak VRAM 4167MiB RTF 0.111, Nano 927MiB RTF 0.062, FLEURS EN WER 3.96/5.65%, Mandarin CER 0.36/3.32%, word timestamps excellent, silence ablation clean.",
    "proven_t4": true,
    "proven_date": "2026-12-25"
+  },
+  "tstt": {
+   "backend": "tstt-c99-cpu",
+   "model_ref": "spelabs-ai/tstt@v0.5.0",
+   "params_b": 0.114,
+   "vram_gb": 0,
+   "min_vram_gb": 0,
+   "vision": false,
+   "license": "MIT engine; NVIDIA models CC-BY-4.0; Cohere Apache-2.0",
+   "notes": "Local CPU ASR worker asr/tstt/gen.py, NOT served, no GPU/Colab. Pinned 25a4f66, sha256-verified release int8 models Tiny 13M/Accurate 114M TDT/Cohere Nano 456M 14-lang. GREEN local VM 2026-12-28 (quota-bound): WER LibriSpeech 50+50 Tiny 4.04/5.36 RTF 0.009, Accurate 2.40/3.80 RTF 0.0146, Cohere Nano 1.97/2.79 RTF 0.055; dirty RAM 12/15/23MiB. CRITICAL: Cohere --lang en hallucinates on silence (auto empty) - VAD-gate; release Accurate lacks row sums, gen.py adds them load 45->1.8ms; Cantonese NOT supported (pitfall 49). Docs docs/tstt-deep-test.md, docs/tstt-workflow-optimization.md. Upstream issue #21.",
+   "proven_t4": false,
+   "proven_cpu": true,
+   "proven_date": "2026-12-28"
   }
  },
  "embedding_workers_note": "Batch embedding workers (NOT served via deploy.py); manual VM-side gen.py per worker dir.",

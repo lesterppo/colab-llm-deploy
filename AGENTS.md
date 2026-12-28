@@ -36,6 +36,10 @@ python3 deploy_media.py undeploy --session NAME
 # write /content/buzzasr_config.json, upload asr/buzzasr-cantonese/gen.py + WAVs, run it
 # Multilingual ASR (EN/Mandarin, NOT Cantonese) -> text+timestamps (manual VM-side; transformers>=5.27!)
 # write /content/cohere_transcribe_config.json, upload asr/cohere-transcribe-2/gen.py + WAVs, run it
+
+# Local CPU ASR, no GPU/Colab (EN + 14-lang Cohere Nano; VAD-gate Cohere silence!)
+python3 asr/tstt/gen.py setup --model accurate   # or tiny | cohere
+python3 asr/tstt/gen.py run --model accurate hello.wav
 # Embeddings -> npz + cosine sidecar (manual VM-side; query:/passage: prompts MANDATORY)
 # write /content/konan_config.json, upload embedding/konan-embedding-21/gen.py, run it
 # Omni embeddings text/image/video/audio -> npz (manual VM-side; audio BF16-only, transformers==5.11.0 exact)
@@ -90,6 +94,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | halos-safety-reasoner-q8 | NVIDIA Halos-Safety-Reasoner (9.41B Qwen3.5-9B VLM, OpenMDW-1.1) driving-simulation safety reviewer, bartowski Q8_0 GGUF + mmproj-f16, llama.cpp b13598, `llm/halos-safety-reasoner-q8/{setup,serve,gen}.py`, ctx49152 | GREEN 2026-12-28 free T4: VRAM 10,507 MiB @49k, load 135s, decode 13-17 tok/s, prefill 450-682, official cyclist pass1 not/not + 00680 confirmed/not, pass2 schema-valid evidence 0 invalid; beyond-example ablations/temporal/degradation/zh-rubric/sampling stable, synthetic 5/7 exact. **Pass-2 label drift + cue-pull: lock pass-1 labels, Q4 degrades verdicts** (pitfall 45). Vendor F1 77.3/75.43 not reproduced. See [llm/halos-safety-reasoner-q8/README.md](llm/halos-safety-reasoner-q8/README.md), [docs/halos-safety-reasoner-deep-test.md](docs/halos-safety-reasoner-deep-test.md) |
 | braintoken-human | BAAI BrainToken neural tokenizer, all 4 routes (human/monkey/mouse/behavior) + Brainmu-MCP 17 tools + BrainAgent QC/BCI loops, `neuro/braintoken-human/`, manual VM-side | GREEN 2026-12-25 free T4: peak VRAM 8.68 GiB FP32+autocast; human EEG recon r=0.9922, MEG 0.782, fNIRS 0.927; monkey iEEG 0.9926, mouse calcium 0.9990, behavior ~0.99995; compression 21.3x vs float32 (vendor 115:1 not EEG); MCP ids match direct + C3 select exact; BrainRosetta catalog 112, download AK/SK-gated; NTP negative at 60k tokens, codevec R2=0.235, MLP eyes CV 74.5%; BrainAgent 12/13 blinded, QC 7/7, BCI 10/10. **Install mcp==2.3.0 WITH deps separately** (pitfall 36). Apache-2.0. fMRI untested. See [neuro/braintoken-human/README.md](neuro/braintoken-human/README.md) |
 | cohere-transcribe-2 | CohereLabs/cohere-transcribe-2.0 (2.147B) + Nano (0.456B) multilingual ASR batch worker, `asr/cohere-transcribe-2/gen.py`, not served | GREEN 2026-12-25 FP16 transformers 5.27.1: full peak VRAM 4,167 MiB RTF 0.111, Nano 927 MiB RTF 0.062, FLEURS EN WER 3.96/5.65%, Mandarin CER 0.36/3.32%, word timestamps excellent, silence ablation clean. **transformers>=5.27 required (stock 5.24.1 too old); Cantonese NOT supported** (colloquial CER 31.6/25.7%, pitfall 37). Apache-2.0. See [asr/cohere-transcribe-2/README.md](asr/cohere-transcribe-2/README.md) |
+| tstt | spelabs-ai/tstt v0.5.0 @25a4f66 C99 CPU ASR engine (MIT), int8 mmap models: Tiny 13M CTC / Accurate 114M TDT / Cohere Nano 456M 14-lang, `asr/tstt/gen.py`, local CPU not Colab | GREEN 2026-12-28 local VM (quota-bound): WER LibriSpeech 50+50 Tiny 4.04/5.36 RTF 0.009, Accurate 2.40/3.80 RTF 0.0146, Cohere Nano 1.97/2.79 RTF 0.055; dirty RAM 12/15/23 MiB; make test PASS, converter byte-identical to release. **Cohere --lang en hallucinates on silence (auto empty) — VAD-gate; release Accurate lacks row sums, gen.py adds them (load 45->1.8ms); Cantonese NOT supported** (pitfall 49). NVIDIA CC-BY-4.0 / Cohere Apache-2.0. See [asr/tstt/README.md](asr/tstt/README.md), [docs/tstt-deep-test.md](docs/tstt-deep-test.md), [docs/tstt-workflow-optimization.md](docs/tstt-workflow-optimization.md) |
 | wemm-embedding-omni-3b | tencent/WeMM-Embedding-Omni-3B text/image/video/audio embedding batch worker, `embedding/wemm-embedding-omni-3b/gen.py`, not served | GREEN 2026-12-25: FP16 peak VRAM 6.67 GB (audio BF16 7.06 GB), synthetic retrieval R@1 1.000 all modalities/directions, ablations clean. **transformers==5.11.0 exact + trust_remote_code; vendor torchcodec==0.10.0 pin ABI-broken (use latest); audio BF16-only, FP16 Q-Former crash** (pitfall 38). Vendor MMEB-v3 61.8 not reproduced. Apache-2.0. See [embedding/wemm-embedding-omni-3b/README.md](embedding/wemm-embedding-omni-3b/README.md) |
 | ideogram46 | hidream-i1 | ltx23 | ltx23-chain |
 minimax-h3 | wan22-5b | chatterbox | lfm3-audio | longcat-audiodit2 | yue2 |
@@ -599,6 +604,20 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     14,899 MiB then CUDA-OOMs on first request** (248 MiB graph
     buffer) and crashes the server. No CPU eviction any rung.
     `llm/qwen3.8-27b-ud-iq3xxs/`.
+
+49. **tstt local CPU ASR (2026-12-28).** spelabs-ai/tstt v0.5.0
+    C99 int8 engine runs Accurate (114M TDT) at RTF 0.0146 and
+    Cohere Nano at 0.055 on a quota-bound VM CPU — no GPU needed
+    for English/batch ASR. Two traps: Cohere with forced
+    `--lang en` (also `tstt serve` default) hallucinates fluent
+    text on digital silence (`--lang auto` returns empty) —
+    VAD-gate silence upstream; and the release Accurate file
+    ships without stored row sums, so load is ~45 ms until
+    `tools/add_rowsums.py` (gen.py does it; 1.8 ms after).
+    Threads can hurt under CPU quota — measure -t on the target
+    box. Cantonese unsupported. Upstream issue #21.
+    `asr/tstt/`, workflow transfers in
+    `docs/tstt-workflow-optimization.md`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
