@@ -449,6 +449,20 @@
    "notes": "Fermion Research Neutrino-2 26.4B looped Inkling-2-Mini compressed to 4.80GB server weights (4795427584B sha256 verified) + 136MB draft head, closed fermion-research==0.3.43 runtime, manual VM-side llm/neutrino-2/{setup,serve,gen}.py. GREEN free T4 2026-12-28 (SM75 despite 0.3.8 Ampere+ docs): cold ready 90.1s, VRAM 12481MiB @32k BF16 KV / 12615 @131k 4-bit Fermion-KV, peak 14095, decode 59.7 tok/s structured (33.7 --no-spec), prefill ~846 tok/s @4k, battery 68/69 exact-graded, needle exact @100030 prompt tok, concurrency 96.1 tok/s @4, Collider agent 4/4. Pin 0.3.43; restart wait VRAM-free; effort none garbles arithmetic (pitfall 41). Vendor 98.8% Avg-9 retention / M5 102 tok/s / H100 2073 tok/s not reproduced.",
    "proven_t4": true,
    "proven_date": "2026-12-28"
+  },
+  "agent-venus-35ba3b-iq2m": {
+   "backend": "llama.cpp",
+   "ctx": 32768,
+   "license": "Apache-2.0",
+   "min_vram_gb": 15,
+   "model_ref": "inclusionAI/Agent-Venus-35BA3B",
+   "notes": "Ant Group Agent-Venus-35BA3B multimodal agent finetune of Qwen4-35B-A3B (56.8B tensor elements incl 20B PLE), bartowski IQ2_M GGUF 25512939680B + mmproj-f16, llama.cpp b13598 manual VM-side llm/agent-venus-35ba3b-iq2m/{setup,serve,gen}.py. GREEN free T4 2026-12-28: VRAM 14295MiB @32k (14597 @16k+MTP), RAM used 2.4-3.4GB PLE lazy mmap, decode 41.6 tok/s / 53.0 MTP, prefill ~714-749, battery 47/51 as-run 48/51 corrected (coding 6/6, tools 7/8, GUI 5/6 point 6/6 bbox, vision 4/4), needle exact @31308 tok. PLE lazy flags mandatory; first prompt 158s cold warm-up; thinking ON parallel tools/math (pitfall 42). Vendor OSWorld 83.1/19-of-20 not reproduced.",
+   "params_b": 35,
+   "proven_date": "2026-12-28",
+   "proven_t4": true,
+   "quant": "IQ2_M-imatrix-GGUF-25.51GB+mmproj-f16",
+   "vision": true,
+   "vram_gb": 14.3
   }
  },
  "training_probes_note": "Training-track probes (2026-11-24/25), NOT serving recipes: each model was probed for NF4 QLoRA training on a free Colab T4 (transformers, one real training step), not deployed via deploy_llm.py. None of these is marked proven_t4 for inference/serving. deploy.py reads only models['models']; this key is documentation for the arXiv digest training track. Default stays Qwen3.5-9B. Full evidence: docs/small-model-training-probes-2026-11-25.md.",
