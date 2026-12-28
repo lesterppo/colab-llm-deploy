@@ -826,5 +826,21 @@
    "proven_t4": true,
    "proven_date": "2026-12-25"
   }
+ },
+ "tts_workers_note": "Batch TTS workers (NOT served via deploy.py); manual VM-side run.py per worker dir. CPU-proven entries carry proven_t4=false honestly.",
+ "tts_workers": {
+  "neutts-mini": {
+   "backend": "neutts 2.0.1 CPU GGUF q8_0 (AVX2, no GPU/PyTorch)",
+   "model_ref": "neuphonic/neutts-mini-1",
+   "params_b": 0.048,
+   "vram_gb": 0,
+   "min_vram_gb": 0,
+   "vision": false,
+   "license": "NeuTTS Open License 1.1 (free research/non-commercial; commercial only <US$1M annual revenue); voice encoder Apache-2.0; ja dict BSD-3; GATED HF repo",
+   "notes": "CPU TTS worker audio/neutts-mini/{setup,run}.py, NOT served. 9 langs en/fr/de/es/pt/it/ko/zh/ja, 22 voices, streaming+word timings, cloning. Gated: accept terms + own HF token or local folder (backbone 54.1MB+decoder 24.5MB, +encoder 49.2MB cloning, +japanese/ 107MB). GREEN 2026-12-28 free Colab 2-CPU (T4 idle): load 0.16s RSS 207/408MB, battery 14/14, warm RTF 0.20-0.31, TTFA 146-318ms, ASR round-trip EN/clone WER 0 Mandarin CER 0, clone 8.1s ref WER 0. zh=Mandarin ONLY, Cantonese garbled CER 0.43, code-switch weak, 30s/call cap chunk sentences. Vendor Android 47ms/0.095 not reproduced. Doc docs/neutts-mini-deep-test.md.",
+   "proven_t4": false,
+   "proven_cpu": true,
+   "proven_date": "2026-12-28"
+  }
  }
 }
