@@ -31,11 +31,6 @@ python3 deploy_media.py undeploy --session NAME
 # write /content/dust_config.json, upload 3d/dust-4b/{gen,execute}.py, run gen then execute
 # Document parse -> DocLang + Markdown (manual VM-side; FP32/BF16 only, FP16 overflows!)
 # upload page PNGs (144 DPI) + ocr/granite-docling-v2-2b/gen.py, run it, poll /content/docling_status.json
-# OCR word boxes EN/繁中 (manual VM-side, CPU primary; weights US$1M-cap licence!)
-# upload ocr/caspian-ocr-mini/{setup,run}.py + page image/PDF, run setup.py then run.py <file>
-
-# TTS EN/中文普通話 (manual VM-side, CPU only, GATED weights US$1M-cap licence; zh=Mandarin NOT Cantonese)
-# accept terms at huggingface.co/neuphonic/neutts-mini-1, upload audio/neutts-mini/{setup,run}.py, run setup.py then run.py "text" --lang en|zh
 
 # Cantonese ASR -> Traditional text (manual VM-side; NO language= arg, VAD-gate silence)
 # write /content/buzzasr_config.json, upload asr/buzzasr-cantonese/gen.py + WAVs, run it
@@ -85,6 +80,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | nemotron-cascade-3-30b-a3b-g3 | NVIDIA Nemotron-Labs-Cascade-3-30B-A3B (31.58B/~3B active hybrid MoE, OpenMDW-1.1) community G3 expert-quant GGUF 14.62GB, llama.cpp b13598, `llm/nemotron-cascade-3-30b-a3b-g3/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-26 free T4: VRAM 14,305 MiB fully on GPU (no CPU-MoE), decode 53.0 tok/s short / 44.1 @15.9k prompt, prefill ~650 tok/s, battery 58/68 exact-graded as-run (59/68 grader-corrected; math/coding/tools/JSON 10/10, 8/8, 8/8, 6/6), needle exact @31,949 prompt tok, agent v2 9/9. **Temp-0 thinking loops on simple/format/CJK prompts — thinking OFF for those, ON for agent work** (pitfall 40). Vendor SWE/Terminal/GPQA scores not reproduced. See [llm/nemotron-cascade-3-30b-a3b-g3/README.md](llm/nemotron-cascade-3-30b-a3b-g3/README.md), [docs/nemotron-cascade-3-deep-test.md](docs/nemotron-cascade-3-deep-test.md) |
 | neutrino-2 | Fermion Research Neutrino-2 26.4B looped Inkling-2-Mini compressed 4.80GB, closed fermion-research 0.3.43 runtime, `llm/neutrino-2/{setup,serve,gen}.py`, ctx32768/65536/131072, Fermion Community License 1.1 ($1M cap) | GREEN 2026-12-28 free T4 (SM75 despite 0.3.8 Ampere+ docs): VRAM 12,481 MiB @32k, peak 14,095, decode 59.7 tok/s structured (33.7 --no-spec, draft head 1.77x), prefill ~846 tok/s @4k, battery 68/69 exact-graded (math/coding/tools/JSON 10/10, 8/8, 8/8, 8/8; 繁中/廣東話 5/6), needle exact @100,030 prompt tok (131k ctx), concurrency 96.1 tok/s @4, Collider agent 4/4. **Pin 0.3.43; restart must wait for VRAM free; effort none garbles arithmetic** (pitfall 41). Vendor 98.8% retention/M5/H100 not reproduced. See [llm/neutrino-2/README.md](llm/neutrino-2/README.md), [docs/neutrino-2-deep-test.md](docs/neutrino-2-deep-test.md) |
 | agent-venus-35ba3b-iq2m | inclusionAI/Agent-Venus-35BA3B (Ant Group, Apache-2.0) bartowski imatrix IQ2_M GGUF 25.51GB + mmproj-f16, llama.cpp b13598, `llm/agent-venus-35ba3b-iq2m/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-28 free T4: VRAM 14,295 MiB @32k (14,597 @16k+MTP), RAM used ~2.4-3.4GB (PLE lazy mmap), decode 41.6 tok/s / **53.0 MTP**, prefill ~714-749 tok/s, battery 47/51 exact-graded as-run (48/51 corrected; coding 6/6 exec, tools 7/8, GUI 5/6 point / 6/6 bbox, vision 4/4), needle exact @31,308 tok. **PLE lazy flags mandatory; first prompt 158s cold; thinking ON for parallel tools/math** (pitfall 42). Vendor OSWorld 83.1 not reproduced. See [llm/agent-venus-35ba3b-iq2m/README.md](llm/agent-venus-35ba3b-iq2m/README.md), [docs/agent-venus-35ba3b-deep-test.md](docs/agent-venus-35ba3b-deep-test.md) |
+| halos-safety-reasoner-q8 | NVIDIA Halos-Safety-Reasoner (9.41B Qwen3.5-9B VLM, OpenMDW-1.1) driving-simulation safety reviewer, bartowski Q8_0 GGUF + mmproj-f16, llama.cpp b13598, `llm/halos-safety-reasoner-q8/{setup,serve,gen}.py`, ctx49152 | GREEN 2026-12-28 free T4: VRAM 10,507 MiB @49k, load 135s, decode 13-17 tok/s, prefill 450-682, official cyclist pass1 not/not + 00680 confirmed/not, pass2 schema-valid evidence 0 invalid; beyond-example ablations/temporal/degradation/zh-rubric/sampling stable, synthetic 5/7 exact. **Pass-2 label drift + cue-pull: lock pass-1 labels, Q4 degrades verdicts** (pitfall 43). Vendor F1 77.3/75.43 not reproduced. See [llm/halos-safety-reasoner-q8/README.md](llm/halos-safety-reasoner-q8/README.md), [docs/halos-safety-reasoner-deep-test.md](docs/halos-safety-reasoner-deep-test.md) |
 | braintoken-human | BAAI BrainToken neural tokenizer, all 4 routes (human/monkey/mouse/behavior) + Brainmu-MCP 17 tools + BrainAgent QC/BCI loops, `neuro/braintoken-human/`, manual VM-side | GREEN 2026-12-25 free T4: peak VRAM 8.68 GiB FP32+autocast; human EEG recon r=0.9922, MEG 0.782, fNIRS 0.927; monkey iEEG 0.9926, mouse calcium 0.9990, behavior ~0.99995; compression 21.3x vs float32 (vendor 115:1 not EEG); MCP ids match direct + C3 select exact; BrainRosetta catalog 112, download AK/SK-gated; NTP negative at 60k tokens, codevec R2=0.235, MLP eyes CV 74.5%; BrainAgent 12/13 blinded, QC 7/7, BCI 10/10. **Install mcp==2.3.0 WITH deps separately** (pitfall 36). Apache-2.0. fMRI untested. See [neuro/braintoken-human/README.md](neuro/braintoken-human/README.md) |
 | cohere-transcribe-2 | CohereLabs/cohere-transcribe-2.0 (2.147B) + Nano (0.456B) multilingual ASR batch worker, `asr/cohere-transcribe-2/gen.py`, not served | GREEN 2026-12-25 FP16 transformers 5.27.1: full peak VRAM 4,167 MiB RTF 0.111, Nano 927 MiB RTF 0.062, FLEURS EN WER 3.96/5.65%, Mandarin CER 0.36/3.32%, word timestamps excellent, silence ablation clean. **transformers>=5.27 required (stock 5.24.1 too old); Cantonese NOT supported** (colloquial CER 31.6/25.7%, pitfall 37). Apache-2.0. See [asr/cohere-transcribe-2/README.md](asr/cohere-transcribe-2/README.md) |
 | wemm-embedding-omni-3b | tencent/WeMM-Embedding-Omni-3B text/image/video/audio embedding batch worker, `embedding/wemm-embedding-omni-3b/gen.py`, not served | GREEN 2026-12-25: FP16 peak VRAM 6.67 GB (audio BF16 7.06 GB), synthetic retrieval R@1 1.000 all modalities/directions, ablations clean. **transformers==5.11.0 exact + trust_remote_code; vendor torchcodec==0.10.0 pin ABI-broken (use latest); audio BF16-only, FP16 Q-Former crash** (pitfall 38). Vendor MMEB-v3 61.8 not reproduced. Apache-2.0. See [embedding/wemm-embedding-omni-3b/README.md](embedding/wemm-embedding-omni-3b/README.md) |
@@ -191,13 +187,6 @@ LLM details below.
 | unlimited-ocr | baidu/Unlimited-OCR (3B, MIT) | **PARTIAL — single-page GREEN, multi-page RED on T4** (2026-12-01, cyc236es, 4 VMs). Native transformers `UnlimitedOcrForConditionalGeneration` (5.22.1), bf16 + `torch.autocast` (mandatory — see `ocr/README.md` pitfall 1). Load 32–34 s, 6.5GB VRAM; decode 32–37 tok/s, ~25–35 s/dense A4 page. Full 18-page GI paper chunked: mean clean-CER 0.052, word recall 0.971. One-shot multi-page ceiling is **3 pages** (4/5/18 OOM in prefill, VRAM +2.4GB/page); 16:9 slides OOM in gundam at any DPI (base only); output is layout-grounded `region [box]text`, NOT markdown, and the "convert to markdown" prompt is ignored (prompt-invariant across 4 prompts); tables detected + transcribed but flattened (no markdown syntax); silent mid-page omission on abstract pages (EOS before the Results tail, 2/3 title pages). Worker: `ocr/unlimited_ocr_deploy.py` (file-based job queue, no tunnel). Full evidence: [docs/unlimited-ocr-deep-test.md](docs/unlimited-ocr-deep-test.md). Skill: `ocr/SKILL.md`. |
 | granite-docling-v2-2b | ibm-granite/granite-docling-v2-2b (2.68B stored, Apache 2.0) | **GREEN 2026-12-18** (kyu008008) — page image → DocLang (type+bbox+reading order) → Markdown via docling-core, transformers 5.24.1 sdpa greedy `<doclang>`. **FP32/BF16 only: FP16 overflows to "!" garbage on sm_75** (pitfall 20). Peak VRAM 8,988 MiB FP32 (5,498 BF16 emulated), decode 13–21 tok/s; synthetic 8.9–23.9 s/page, real GI paper 39–55 s/page. Table **21/21 cells exact** incl. merged header, zh-en 7/7, two-column order OK, dense small print 4/4, Markdown export 12/12. Weak: LaTeX formula mangling, rare zh char error （鉍→鈹）, rotated pages drop lines. Worker: `ocr/granite-docling-v2-2b/gen.py` (manual VM-side, not wired). Vs unlimited-ocr: Docling = structure/tables/Markdown; Unlimited = raw text recall, flattened tables. See [docs/granite-docling-v2-2b-deep-test.md](docs/granite-docling-v2-2b-deep-test.md) |
 | oxr-1.0 | SoMarkAI/OXR-1.0 (1.379B, custom Apache+terms, USD 2M funding/revenue cap) | **GREEN 2026-12-24** — full pipeline served on free T4: vLLM 0.25.1 FP16 (documented BF16 refused on sm_75) + D-FINE layout GPU + `oxr serve`, CUDA graphs, seqs16, util0.82, port 18080, pipeline max_tokens capped 4096. Page1 1.87 s warm, conc8 6.0 s, 60-row table 33.8 s 60/60, VRAM ~14.1/15.4 GB. Local patches (unit 635/635): contained-duplicate dedupe, glyph repair (H2SO4/H2O/CO2, rest \\square), vertical-CJK column fallback, upside-down retry. Subscript digits are model-side lost (⊗); batched-tokens>=8192 OOM-kills engine; ngram speculative is table-only profile. Recipe: `ocr/oxr-1.0/` (serve_v3.py + battery_v2.py + patches/). |
-| caspian-ocr-mini | pulse-ai/Caspian-OCR-Mini (Pulse Labs, SDK 1.0.3; weights Pulse Open-Weights v1.2, US$1M revenue+funding cap) ONNX CPU OCR worker, `ocr/caspian-ocr-mini/{setup,run}.py`, not served | **GREEN 2026-12-28** free Colab (T4 box, 2 CPU; CPU is route of record): synthetic GT battery 20pp/864w CER/WER 0.000 EN/繁中/mixed-medical/table/small-font/low-contrast/noise-blur, blank 0 false words, handwriting-style fonts casefold CER<=0.0055, skew10 0.0105, rot90/180/270 CER 0, polygon IoU 0.74-0.88, PDF 2pp CER 0. Warm 0.57-0.99s/page threads=2 (1.0-1.75pp/s, 2-CPU bound), RSS 463MB subset/1249MB full battery, weights ~38.9MB. int8 identical accuracy, not faster. CUDA fp32 proven on T4 subset CER 0 VRAM 933MiB but **slower than CPU** (ORT conv fallback sm_75) — proven_t4 justified for CUDA route, CPU primary. **Never co-install onnxruntime+onnxruntime-gpu; confidence poorly calibrated (errors 0.94-0.97)** (pitfall 43). Vendor 73.88 mean / 18.5pp/s not reproduced; real scans/handwriting untested, synthetic only. See [ocr/caspian-ocr-mini/README.md](ocr/caspian-ocr-mini/README.md), [docs/caspian-ocr-mini-deep-test.md](docs/caspian-ocr-mini-deep-test.md) |
-
-## TTS workers (batch, not served)
-
-| Worker | Model | Result |
-|---|---|---|
-| neutts-mini | neuphonic/neutts-mini-1 (Neuphonic, ~37M+10.7M decoder q8_0 GGUF; NeuTTS Open License 1.1, US$1M commercial cap, GATED) CPU TTS worker, `audio/neutts-mini/{setup,run}.py`, not served | **GREEN 2026-12-28** free Colab (T4 box, 2 CPU; CPU-only runtime, GPU unused): install 7.4s load 0.16s RSS 207MB/408MB peak, synth battery 14/14 en/zh/繁中/fr/ja/ko, warm RTF 0.20-0.31, stream TTFA 146-318ms, ASR round-trip EN long/clone WER 0.0 Mandarin CER 0.0, cloning from 8.1s synthetic ref WER 0.0, long text truncates 30s/call (chunk sentences). **zh=Mandarin pinyin only — Cantonese garbled CER 0.43, code-switch weak** (pitfall 44). Vendor Android 47ms/RTF 0.095 not reproduced on 2-core CPU. See [audio/neutts-mini/README.md](audio/neutts-mini/README.md), [docs/neutts-mini-deep-test.md](docs/neutts-mini-deep-test.md) |
 
 ## Training-track probes (2026-11-24/25)
 
@@ -564,38 +553,16 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     bbox instead of point — parse both. Apache-2.0.
     `llm/agent-venus-35ba3b-iq2m/`.
 
-43. **Caspian OCR Mini CPU-primary + ORT co-install guard (2026-12-28).**
-    ONNX OCR worker `ocr/caspian-ocr-mini/` is GREEN on CPU
-    (balanced, threads=2, warm 0.57-0.99s/page on 2-CPU Colab;
-    synthetic 20pp/864w CER/WER 0.000 EN/繁中/mixed/table/small/
-    low-contrast/noise, PDF CER 0). CUDA fp32 is proven on T4
-    (subset CER 0, VRAM 933MiB) but **slower than CPU**
-    (0.80-3.52s/page, ORT conv fallback on sm_75) — CPU is the
-    route of record. **Never co-install onnxruntime +
-    onnxruntime-gpu**: SDK guard raises, and uninstalling
-    onnxruntime-gpu deletes the shared module, breaking CPU too
-    (force-reinstall CPU onnxruntime to recover); CUDA needs a
-    fresh env with only onnxruntime-gpu. First page per script
-    route lazy-loads (seconds) — warm up. Confidence poorly
-    calibrated (errors 0.94-0.97) — do not threshold. Weights
-    Pulse Open-Weights v1.2, US$1M revenue+funding cap; SDK
-    Apache-2.0. Synthetic pages only; real scans untested.
-    `ocr/caspian-ocr-mini/`.
-
-44. **NeuTTS Mini 1 gated CPU TTS (2026-12-28).** Weights gated:
-    accept terms + own HF token, or local folder
-    (`backbone_repo=DIR`, HF_HUB_OFFLINE=1; backbone+decoder always,
-    +voice-encoder for cloning, +japanese/ dict for ja — clear
-    FileNotFoundError without it). CPU-only AVX2, GPU unused
-    (proven_t4=false): load 0.16s, RSS 207-408MB, warm RTF
-    0.20-0.31, TTFA 146-318ms on 2-core Colab. **zh is Mandarin
-    (pinyin+tones) — Cantonese text garbles, EN/zh code-switch
-    weak.** 30s audio cap per call truncates long text with
-    warning — chunk at sentences. Empty/emoji/punct-only raise
-    ValueError. HF Xet stalled voice-encoder download at 31.9MB;
-    HF_HUB_DISABLE_XET=1 fixed. NeuTTS Open License 1.1, US$1M
-    commercial cap; telemetry NEUTTS_TELEMETRY=0.
-    `audio/neutts-mini/`.
+43. **Halos-Safety-Reasoner Q8 fit + label drift (2026-12-28).**
+    Official FP32 37.6GB/BF16 18.8GB + flash-attn (no sm_75) cannot
+    run on T4; bartowski Q8_0 GGUF + mmproj-f16 on llama.cpp b13598
+    fits VRAM 10,507 MiB @ctx49152 (19-pair rollout prompt ~30.5k
+    tok). **Pass 2 rewrites pass-1 verdicts** (cyclist not_observed
+    -> uncertain) despite keep-fixed instruction — lock pass-1
+    labels downstream (gen.py does). Screening cues pull borderline
+    verdicts (forced-true cue flipped cyclist to uncertain).
+    Q4_K_M degrades cyclist to uncertain — Q8 only. First prompt
+    ~69s warm-up. `llm/halos-safety-reasoner-q8/`.
 
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
