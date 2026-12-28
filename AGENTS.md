@@ -56,6 +56,8 @@ python3 /content/setup.py && python3 /content/serve.py && python3 /content/gen.p
 # Qwen4-35B-A3B Strata Compact: llm/qwen4-35b-a3b-strata-compact/{setup,serve,gen}.py (--family + port 18080!)
 # Neutrino-2 26.4B 4.8GB fermion runtime: llm/neutrino-2/{setup,serve,gen}.py (pin fermion-research==0.3.43 for SM75, restart VRAM-wait!)
 # Agent-Venus-35BA3B IQ2_M multimodal agent GGUF: llm/agent-venus-35ba3b-iq2m/{setup,serve,gen}.py (PLE lazy flags + warm-up prompt mandatory!)
+# Qwen4-35B-A3B official KLX2-IQ2_XXS stock llama.cpp: llm/qwen4-35b-a3b-klx2-iq2xxs/{setup,serve,gen}.py (PLE lazy + warm-up; NO MTP head!)
+# Qwen-Image-2.1-Turbo Q6_K sd.cpp t2i/edit/alpha: image/qwen-image-2.1-turbo-q6k/{setup,gen}.py (turbo sigmas; NON-COMMERCIAL licence)
 # Neural tokenizer all routes + MCP + BrainAgent loops: neuro/braintoken-human/ (mcp deps separately!)
 
 # 3D -> trained splat file (Brush Gaussian splatting, not a served model)
@@ -80,6 +82,7 @@ largest fitting recipe. `deploy_media.py --model` picks the pipeline:
 | nemotron-cascade-3-30b-a3b-g3 | NVIDIA Nemotron-Labs-Cascade-3-30B-A3B (31.58B/~3B active hybrid MoE, OpenMDW-1.1) community G3 expert-quant GGUF 14.62GB, llama.cpp b13598, `llm/nemotron-cascade-3-30b-a3b-g3/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-26 free T4: VRAM 14,305 MiB fully on GPU (no CPU-MoE), decode 53.0 tok/s short / 44.1 @15.9k prompt, prefill ~650 tok/s, battery 58/68 exact-graded as-run (59/68 grader-corrected; math/coding/tools/JSON 10/10, 8/8, 8/8, 6/6), needle exact @31,949 prompt tok, agent v2 9/9. **Temp-0 thinking loops on simple/format/CJK prompts — thinking OFF for those, ON for agent work** (pitfall 40). Vendor SWE/Terminal/GPQA scores not reproduced. See [llm/nemotron-cascade-3-30b-a3b-g3/README.md](llm/nemotron-cascade-3-30b-a3b-g3/README.md), [docs/nemotron-cascade-3-deep-test.md](docs/nemotron-cascade-3-deep-test.md) |
 | neutrino-2 | Fermion Research Neutrino-2 26.4B looped Inkling-2-Mini compressed 4.80GB, closed fermion-research 0.3.43 runtime, `llm/neutrino-2/{setup,serve,gen}.py`, ctx32768/65536/131072, Fermion Community License 1.1 ($1M cap) | GREEN 2026-12-28 free T4 (SM75 despite 0.3.8 Ampere+ docs): VRAM 12,481 MiB @32k, peak 14,095, decode 59.7 tok/s structured (33.7 --no-spec, draft head 1.77x), prefill ~846 tok/s @4k, battery 68/69 exact-graded (math/coding/tools/JSON 10/10, 8/8, 8/8, 8/8; 繁中/廣東話 5/6), needle exact @100,030 prompt tok (131k ctx), concurrency 96.1 tok/s @4, Collider agent 4/4. **Pin 0.3.43; restart must wait for VRAM free; effort none garbles arithmetic** (pitfall 41). Vendor 98.8% retention/M5/H100 not reproduced. See [llm/neutrino-2/README.md](llm/neutrino-2/README.md), [docs/neutrino-2-deep-test.md](docs/neutrino-2-deep-test.md) |
 | agent-venus-35ba3b-iq2m | inclusionAI/Agent-Venus-35BA3B (Ant Group, Apache-2.0) bartowski imatrix IQ2_M GGUF 25.51GB + mmproj-f16, llama.cpp b13598, `llm/agent-venus-35ba3b-iq2m/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-28 free T4: VRAM 14,295 MiB @32k (14,597 @16k+MTP), RAM used ~2.4-3.4GB (PLE lazy mmap), decode 41.6 tok/s / **53.0 MTP**, prefill ~714-749 tok/s, battery 47/51 exact-graded as-run (48/51 corrected; coding 6/6 exec, tools 7/8, GUI 5/6 point / 6/6 bbox, vision 4/4), needle exact @31,308 tok. **PLE lazy flags mandatory; first prompt 158s cold; thinking ON for parallel tools/math** (pitfall 42). Vendor OSWorld 83.1 not reproduced. See [llm/agent-venus-35ba3b-iq2m/README.md](llm/agent-venus-35ba3b-iq2m/README.md), [docs/agent-venus-35ba3b-deep-test.md](docs/agent-venus-35ba3b-deep-test.md) |
+| qwen4-35b-a3b-klx2-iq2xxs | Qwen/Qwen4-35B-A3B official weights KarLexAI KLX2-IQ2_XXS GGUF 22.91GB + mmproj-BF16, llama.cpp b13598, `llm/qwen4-35b-a3b-klx2-iq2xxs/{setup,serve,gen}.py`, ctx32768 | GREEN 2026-12-28 free T4: VRAM 12,367 MiB @16k / 12,623 @32k, decode 44.5 tok/s short / 47.8 @8.3k / 45.1 @31.3k ctx, battery 49/51 exact-graded (tools 8/8, vision 4/4, GUI 6/6, zh 6/6), needle exact @31,308 tok. Beats Strata Compact every axis; vs Venus IQ2_M faster non-MTP, 1.67GiB less VRAM. **No MTP head in file — draft-mtp hard-fails; PLE lazy + 154s cold warm-up mandatory** (pitfall 46). Apache-2.0. See [llm/qwen4-35b-a3b-klx2-iq2xxs/README.md](llm/qwen4-35b-a3b-klx2-iq2xxs/README.md), [docs/qwen4-35b-a3b-klx2-deep-test.md](docs/qwen4-35b-a3b-klx2-deep-test.md) |
 | halos-safety-reasoner-q8 | NVIDIA Halos-Safety-Reasoner (9.41B Qwen3.5-9B VLM, OpenMDW-1.1) driving-simulation safety reviewer, bartowski Q8_0 GGUF + mmproj-f16, llama.cpp b13598, `llm/halos-safety-reasoner-q8/{setup,serve,gen}.py`, ctx49152 | GREEN 2026-12-28 free T4: VRAM 10,507 MiB @49k, load 135s, decode 13-17 tok/s, prefill 450-682, official cyclist pass1 not/not + 00680 confirmed/not, pass2 schema-valid evidence 0 invalid; beyond-example ablations/temporal/degradation/zh-rubric/sampling stable, synthetic 5/7 exact. **Pass-2 label drift + cue-pull: lock pass-1 labels, Q4 degrades verdicts** (pitfall 45). Vendor F1 77.3/75.43 not reproduced. See [llm/halos-safety-reasoner-q8/README.md](llm/halos-safety-reasoner-q8/README.md), [docs/halos-safety-reasoner-deep-test.md](docs/halos-safety-reasoner-deep-test.md) |
 | braintoken-human | BAAI BrainToken neural tokenizer, all 4 routes (human/monkey/mouse/behavior) + Brainmu-MCP 17 tools + BrainAgent QC/BCI loops, `neuro/braintoken-human/`, manual VM-side | GREEN 2026-12-25 free T4: peak VRAM 8.68 GiB FP32+autocast; human EEG recon r=0.9922, MEG 0.782, fNIRS 0.927; monkey iEEG 0.9926, mouse calcium 0.9990, behavior ~0.99995; compression 21.3x vs float32 (vendor 115:1 not EEG); MCP ids match direct + C3 select exact; BrainRosetta catalog 112, download AK/SK-gated; NTP negative at 60k tokens, codevec R2=0.235, MLP eyes CV 74.5%; BrainAgent 12/13 blinded, QC 7/7, BCI 10/10. **Install mcp==2.3.0 WITH deps separately** (pitfall 36). Apache-2.0. fMRI untested. See [neuro/braintoken-human/README.md](neuro/braintoken-human/README.md) |
 | cohere-transcribe-2 | CohereLabs/cohere-transcribe-2.0 (2.147B) + Nano (0.456B) multilingual ASR batch worker, `asr/cohere-transcribe-2/gen.py`, not served | GREEN 2026-12-25 FP16 transformers 5.27.1: full peak VRAM 4,167 MiB RTF 0.111, Nano 927 MiB RTF 0.062, FLEURS EN WER 3.96/5.65%, Mandarin CER 0.36/3.32%, word timestamps excellent, silence ablation clean. **transformers>=5.27 required (stock 5.24.1 too old); Cantonese NOT supported** (colloquial CER 31.6/25.7%, pitfall 37). Apache-2.0. See [asr/cohere-transcribe-2/README.md](asr/cohere-transcribe-2/README.md) |
@@ -170,6 +173,7 @@ LLM details below.
 | longcat-audiodit2 | Meituan LongCat-AudioDiT2-NAR-3.5B dmdr diffusion TTS + voice cloning, BF16 + half VAE, transformers 4.57.3 | GREEN 2026-12-12: peak VRAM 8,214 MiB, warm RTF 0.07–0.19 (6–10× faster than LFM3), clone EN/ZH transcripts exact, ZH TTS 8/10, **EN normalization 3/10** (no text normalization — spell numbers out). MIT licence. **transformers pin <5 load-bearing** (5.24.1 → NaN/noise); FP32 load OOMs T4. deploy_media wires TTS + cloning (--audio-file + --caption). See [docs/longcat-audiodit2-deep-test.md](docs/longcat-audiodit2-deep-test.md) |
 
 | repixel | juansebsol/re-pixel v0.5.0 AI image upscaling/restoration CLI (Rust, Burn/wgpu-Vulkan + Candle CPU), `image/repixel/deploy_repixel.py`, not served | GREEN 2026-12-24 free T4: 8/10 models run (general/art CPU by design; photo DAT2/photo-faster/web-photo/text/faces/compression GPU, peak VRAM 4.0GB, install ~65s/1.1GB); fine-detail/dust/colorize refused on Linux (+12GB<16GB gate), patched HEAD installs fine-detail but tile unfinished in 520s. **Crafted Vulkan ICD must point at libEGL_nvidia.so.0** (pitfall 35). Batch per CLI call (autotune repeats per process). MIT/Apache-2.0 code, per-model licences. See [image/repixel/README.md](image/repixel/README.md) |
+| qwen-image-2.1-turbo-q6k | Qwen-Image-2.1-Turbo 8-step t2i/edit/alpha, stable-diffusion.cpp prebuilt master-1352, m9ter1a Q6_K denoiser + Qwen3-VL-8B UD-Q4_K_XL encoder + Comfy-Org VAE, `image/qwen-image-2.1-turbo-q6k/{setup,gen}.py`, not served | GREEN 2026-12-28 free T4: 1024² cold 84–91 s/img, peak VRAM ~10.1GB (edit 14,373 MiB, 2048² 363.5s/12,961 MiB); battery 8/8 PASS — 繁體香港茶餐廳 exact, 中英混排 exact, counting/spatial/alpha/edit correct. **Turbo sigmas load-bearing; Qwen Research Licence NON-COMMERCIAL ONLY** (media pitfall 17). See [image/qwen-image-2.1-turbo-q6k/README.md](image/qwen-image-2.1-turbo-q6k/README.md), [docs/qwen-image-2.1-turbo-deep-test.md](docs/qwen-image-2.1-turbo-deep-test.md) |
 
 ## Proven on T4 — decision (live-tested 2026-12-15; Nemotron + Valen 2026-12-20, SenseNova 2026-12-25)
 
@@ -564,6 +568,16 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     Q4_K_M degrades cyclist to uncertain — Q8 only. First prompt
     ~69s warm-up. `llm/halos-safety-reasoner-q8/`.
 
+46. **Qwen4 KLX2-IQ2_XXS stock route + no MTP (2026-12-28).**
+    KarLexAI KLX2-IQ2_XXS (22.91GB, GPU weights ~11.09GB) with PLE
+    lazy flags runs official Qwen4-35B-A3B at VRAM 12,367 MiB @16k,
+    decode 44.5 tok/s, battery 49/51 — beats Strata Compact every
+    axis. **File has no MTP layers**: `--spec-type draft-mtp`
+    hard-fails load rc=1 (Venus IQ2_M has MTP, 53.0 tok/s). Cold
+    load 183s + first prompt 154s PLE page-in — warm-up mandatory.
+    pi-adapted LoRA loads, buys nothing. Apache-2.0.
+    `llm/qwen4-35b-a3b-klx2-iq2xxs/`.
+
 ## Media pitfalls (image/video/audio, learned live 2026-10-04/05)
 
 1. **ComfyUI must be >= 0.38** for the `flux2` CLIPLoader type (FLUX.2
@@ -645,6 +659,16 @@ deepseek-coder-6.7b-q4, llama3.1-8b-q4.
     are float WAV with peaks >1.0 (max 1.484) — peak-normalize before
     int16/mp3 conversion, and budget RTF ~1.8 gen-only / ~2.8 wall
     (per-invocation load, first job +compile ~10 min).
+
+17. **Qwen-Image-2.1-Turbo sd.cpp route (2026-12-28).** Prebuilt
+    stable-diffusion.cpp master-1352 cuda12 + m9ter1a Q6_K GGUF +
+    Qwen3-VL-8B UD-Q4_K_XL encoder + Comfy-Org VAE: 1024² cold
+    84–91 s/img, peak ~10.1GB, 繁體/混排 signage exact, real alpha,
+    edit peak 14,373 MiB. **Turbo schedule load-bearing** (8 steps,
+    CFG 1, exact sigmas; default schedule also coherent on 1 seed
+    ablation). Outputs RGBA — flatten opaque items downstream.
+    **Qwen Research Licence, non-commercial only.**
+    `image/qwen-image-2.1-turbo-q6k/`.
 
 ## Supervisor (surviving longer than one session)
 
